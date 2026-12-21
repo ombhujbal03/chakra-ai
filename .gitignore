@@ -1,0 +1,27 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Python / SQLite artifacts
+__pycache__/
+*.py[cod]
+backend/chakra.db-journal
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+@"
+node_modules/
+dist/
+.env
+backend/.env
+backend/__pycache__/
+backend/*.db
+venv/
+.venv/
+"@ | Out-File -Encoding utf8 .gitignore
