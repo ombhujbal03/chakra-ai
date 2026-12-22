@@ -21,6 +21,7 @@ import {
 import { useChakraGlobal } from '../context/ChakraGlobalContext';
 import { useLiveHazardPolling } from '../hooks/useLiveHazardPolling';
 import { VolcanoSectionTarget } from '../components/Sidebar';
+import { mountGeostationaryCloudOverlay } from '../services/geostationaryClouds';
 import {
   ArchivedVolcanoItem,
   CatalogVolcanoItem,
@@ -115,6 +116,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const canvasRendererRef = useRef<L.Canvas | null>(null);
   const dormantLayerRef = useRef<L.LayerGroup | null>(null);
+  const plumeLayerRef = useRef<L.LayerGroup | null>(null);
   const markerLayerRef = useRef<L.LayerGroup | null>(null);
   const cloudLayerRef = useRef<L.TileLayer | null>(null);
 
@@ -243,6 +245,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
         mapRef.current = null;
         canvasRendererRef.current = null;
         dormantLayerRef.current = null;
+        plumeLayerRef.current = null;
         markerLayerRef.current = null;
         cloudLayerRef.current = null;
       }
@@ -283,16 +286,38 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
         }
       ).addTo(map);
 
+      const plumePane = map.getPane('volcanoPlumePane') || map.createPane('volcanoPlumePane');
+      plumePane.style.zIndex = '420';
+
       const canvasRenderer = L.canvas({ padding: 0.5 });
       const dormantGroup = L.layerGroup().addTo(map);
+      const plumeGroup = L.layerGroup().addTo(map);
       const group = L.layerGroup().addTo(map);
       mapRef.current = map;
       canvasRendererRef.current = canvasRenderer;
       dormantLayerRef.current = dormantGroup;
+      plumeLayerRef.current = plumeGroup;
       markerLayerRef.current = group;
       window.setTimeout(() => map.invalidateSize(), 150);
     }
   }, [activeSection]);
+
+  // Mount / unmount IR Clouds overlay above Esri Light Gray Canvas
+  useEffect(() => {
+    if (activeSection !== 'volcano-live') return;
+    const map = mapRef.current;
+    if (!map || !showCloudOverlay) return;
+
+    const cleanup = mountGeostationaryCloudOverlay(map, {
+      mode: 'cloud_ir',
+      basemap: 'light',
+      opacity: 0.78,
+      zIndex: 355
+    });
+    return () => {
+      cleanup();
+    };
+  }, [activeSection, showCloudOverlay]);
 
   // Render Non-Active / Dormant Holocene volcanoes using Canvas L.circleMarker
   useEffect(() => {
@@ -414,7 +439,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
       return;
     }
 
-    // 3. Active volcanoes + downwind Open-Meteo ash-plume cones
+    // 3. Active volcanoes markers
     const itemsToDraw: Array<{
       id: string;
       name: string;
@@ -475,55 +500,6 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
       const hex = AVIATION_HEX[vol.aviationCode] || '#e11d48';
       const isSelected = !selectedHotspotId && vol.id === selectedVolcanoId;
 
-      if (showAshPlumes) {
-        const coneCoords = computeDownwindPlumePolygon(
-          vol.lat,
-          vol.lng,
-          vol.ashDriftDeg,
-          vol.windKt
-        );
-        const cone = L.polygon(coneCoords, {
-          color: hex,
-          weight: 1.5,
-          dashArray: '4 3',
-          fillColor: hex,
-          fillOpacity: vol.aviationCode === 'Red' ? 0.22 : 0.14
-        });
-        cone.bindTooltip(
-          `<div class="font-mono text-[11px]">
-            <strong>${vol.name} Ash Plume Cone</strong><br/>
-            Drift: ${vol.ashDriftDeg}° (${vol.ashDriftCompass}) · ${vol.windKt} kt
-          </div>`,
-          { sticky: true }
-        );
-        group.addLayer(cone);
-
-        const tip = computeDownwindTip(vol.lat, vol.lng, vol.ashDriftDeg, vol.windKt);
-        const arrowLine = L.polyline(
-          [
-            [vol.lat, vol.lng],
-            tip
-          ],
-          {
-            color: hex,
-            weight: 2,
-            opacity: 0.85
-          }
-        );
-        group.addLayer(arrowLine);
-
-        const arrowHead = L.marker(tip, {
-          interactive: false,
-          icon: L.divIcon({
-            className: 'volcano-wind-arrowhead',
-            html: `<div style="transform:rotate(${vol.ashDriftDeg}deg);color:${hex};font-size:14px;line-height:1;font-weight:900;text-shadow:0 0 2px #fff;">▲</div>`,
-            iconSize: [14, 14],
-            iconAnchor: [7, 7]
-          })
-        });
-        group.addLayer(arrowHead);
-      }
-
       const pulseRingClass =
         vol.aviationCode === 'Red'
           ? 'bg-rose-500/40'
@@ -574,9 +550,155 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
     showHotspots,
     selectedVolcanoId,
     selectedHotspotId,
-    showAshPlumes,
     previewBenchmarksOnMap
   ]);
+
+  const ashPlumeItems = useMemo(() => {
+    const items: Array<{
+      id: string;
+      name: string;
+      lat: number;
+      lng: number;
+      windKt: number;
+      ashDriftDeg: number;
+      ashDriftCompass: string;
+      aviationCode: VolcanoAviationCode;
+      isUnrest: boolean;
+    }> = [];
+
+    if (mapStatusFilter === 'all' || mapStatusFilter === 'ACTIVE') {
+      if (activeVolcanoes.length > 0) {
+        activeVolcanoes.forEach((v) => {
+          items.push({
+            id: v.id,
+            name: v.name,
+            lat: v.lat,
+            lng: v.lng,
+            windKt: v.windKt,
+            ashDriftDeg: v.ashDriftDeg,
+            ashDriftCompass: v.ashDriftCompass,
+            aviationCode: v.aviationCode,
+            isUnrest: false
+          });
+        });
+      } else {
+        catalogVolcanoes
+          .filter((v) => v.status === 'ACTIVE')
+          .forEach((v) => {
+            items.push({
+              id: v.id,
+              name: v.name,
+              lat: v.lat,
+              lng: v.lng,
+              windKt: v.windKt ?? 14,
+              ashDriftDeg: v.ashDriftDeg ?? 70,
+              ashDriftCompass: v.ashDriftCompass || 'ENE',
+              aviationCode: v.aviationCode,
+              isUnrest: false
+            });
+          });
+      }
+
+      if (activeVolcanoes.length === 0 && previewBenchmarksOnMap) {
+        HISTORICAL_VOLCANO_BENCHMARKS.forEach((b, idx) => {
+          items.push({
+            id: b.id,
+            name: `${b.name} (Drill)`,
+            lat: b.lat,
+            lng: b.lng,
+            windKt: 22 + idx * 3,
+            ashDriftDeg: (65 + idx * 45) % 360,
+            ashDriftCompass: 'ENE',
+            aviationCode: b.peakAviationCode,
+            isUnrest: false
+          });
+        });
+      }
+    }
+
+    if (mapStatusFilter === 'all' || mapStatusFilter === 'UNREST') {
+      catalogVolcanoes
+        .filter((v) => v.status === 'UNREST')
+        .forEach((v, idx) => {
+          items.push({
+            id: v.id,
+            name: v.name,
+            lat: v.lat,
+            lng: v.lng,
+            windKt: v.windKt ?? 15,
+            ashDriftDeg: v.ashDriftDeg ?? (70 + idx * 25) % 360,
+            ashDriftCompass: v.ashDriftCompass || 'ENE',
+            aviationCode: v.aviationCode === 'Green' ? 'Yellow' : v.aviationCode,
+            isUnrest: true
+          });
+        });
+    }
+
+    return items;
+  }, [activeVolcanoes, catalogVolcanoes, mapStatusFilter, previewBenchmarksOnMap]);
+
+  // Render directional ash-plume dispersion cones in dedicated high-zIndex pane
+  useEffect(() => {
+    if (activeSection !== 'volcano-live') return;
+    const plumeGroup = plumeLayerRef.current;
+    if (!plumeGroup) return;
+    plumeGroup.clearLayers();
+
+    if (!showAshPlumes || ashPlumeItems.length === 0) return;
+
+    ashPlumeItems.forEach((vol) => {
+      const hex = vol.isUnrest ? '#d97706' : AVIATION_HEX[vol.aviationCode] || '#e11d48';
+      const coneCoords = computeDownwindPlumePolygon(
+        vol.lat,
+        vol.lng,
+        vol.ashDriftDeg,
+        vol.windKt
+      );
+      const cone = L.polygon(coneCoords, {
+        pane: 'volcanoPlumePane',
+        color: hex,
+        weight: vol.isUnrest ? 1.5 : 2,
+        dashArray: vol.isUnrest ? '5 4' : '4 2',
+        fillColor: hex,
+        fillOpacity: vol.isUnrest ? 0.18 : vol.aviationCode === 'Red' ? 0.28 : 0.22
+      });
+      cone.bindTooltip(
+        `<div class="font-mono text-[11px]">
+          <strong>${vol.name} ${vol.isUnrest ? 'Dispersion Sector' : 'Ash Plume Cone'}</strong><br/>
+          Drift: ${vol.ashDriftDeg}° (${vol.ashDriftCompass}) · ${vol.windKt} kt
+        </div>`,
+        { sticky: true }
+      );
+      plumeGroup.addLayer(cone);
+
+      const tip = computeDownwindTip(vol.lat, vol.lng, vol.ashDriftDeg, vol.windKt);
+      const arrowLine = L.polyline(
+        [
+          [vol.lat, vol.lng],
+          tip
+        ],
+        {
+          pane: 'volcanoPlumePane',
+          color: hex,
+          weight: vol.isUnrest ? 1.8 : 2.4,
+          opacity: 0.9
+        }
+      );
+      plumeGroup.addLayer(arrowLine);
+
+      const arrowHead = L.marker(tip, {
+        pane: 'volcanoPlumePane',
+        interactive: false,
+        icon: L.divIcon({
+          className: 'volcano-wind-arrowhead',
+          html: `<div style="transform:rotate(${vol.ashDriftDeg}deg);color:${hex};font-size:14px;line-height:1;font-weight:900;text-shadow:0 0 2px #fff;">▲</div>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
+        })
+      });
+      plumeGroup.addLayer(arrowHead);
+    });
+  }, [activeSection, showAshPlumes, ashPlumeItems]);
 
   const kpis = useMemo(() => {
     const severityRank: Record<VolcanoAviationCode, number> = {
@@ -894,7 +1016,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAshPlumes((v) => !v)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border flex items-center gap-1 cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${
                       showAshPlumes
                         ? 'bg-[#F0F9FF] text-[#0284C7] border-[#BAE6FD]'
                         : 'bg-white text-slate-600 border-slate-200'
@@ -902,7 +1024,31 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
                   >
                     <Wind className="w-3 h-3" />
                     <span>Ash Plume Cones</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono tabular-nums leading-none ${
+                        showAshPlumes ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {ashPlumeItems.length}
+                    </span>
                   </button>
+                  {showAshPlumes && ashPlumeItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = ashPlumeItems[0];
+                        if (mapRef.current && target) {
+                          mapRef.current.flyTo([target.lat, target.lng], 5, { duration: 0.7 });
+                          setSelectedHotspotId('');
+                          setSelectedVolcanoId(target.id);
+                        }
+                      }}
+                      title={`Center map on ${ashPlumeItems[0]?.name} downwind ash plume cone`}
+                      className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-sky-200 bg-sky-50/70 text-sky-700 hover:bg-sky-100/70 cursor-pointer"
+                    >
+                      Focus {ashPlumeItems[0]?.name}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setShowCloudOverlay((v) => !v)}

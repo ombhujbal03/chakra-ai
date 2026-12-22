@@ -293,9 +293,9 @@ export function computeDownwindPlumePolygon(
   ashDriftDeg: number,
   windKt: number
 ): [number, number][] {
-  // Reach in km scaled smoothly with summit wind speed (min 85 km, max 275 km)
-  const reachKm = Math.max(85, Math.min(275, 75 + windKt * 4.2));
-  const halfAngleDeg = 18;
+  // Reach in km scaled smoothly with summit wind speed (min 220 km so cones remain visible at global zoom)
+  const reachKm = Math.max(220, Math.min(460, 175 + windKt * 6.5));
+  const halfAngleDeg = 22;
   const kmPerDegLat = 111.0;
   const cosLat = Math.max(0.25, Math.cos((lat * Math.PI) / 180));
 
@@ -322,7 +322,7 @@ export function computeDownwindTip(
   ashDriftDeg: number,
   windKt: number
 ): [number, number] {
-  const reachKm = Math.max(90, Math.min(280, 80 + windKt * 4.3));
+  const reachKm = Math.max(230, Math.min(480, 185 + windKt * 6.7));
   const kmPerDegLat = 111.0;
   const cosLat = Math.max(0.25, Math.cos((lat * Math.PI) / 180));
   const rad = (ashDriftDeg * Math.PI) / 180;

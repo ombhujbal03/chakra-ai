@@ -65,14 +65,23 @@ export function ensureCloudPane(
   return pane;
 }
 
-export function ensureCloudIrPane(map: L.Map, isNoaaFallback = false): HTMLElement {
+export function ensureCloudIrPane(
+  map: L.Map,
+  isNoaaFallback = false,
+  basemap: 'dark' | 'light' = 'dark'
+): HTMLElement {
   const pane = map.getPane(CLOUD_IR_PANE_NAME) || map.createPane(CLOUD_IR_PANE_NAME);
   pane.style.zIndex = '355';
   pane.style.pointerEvents = 'none';
-  pane.style.mixBlendMode = isNoaaFallback ? 'screen' : 'normal';
-  pane.style.filter = isNoaaFallback
-    ? 'saturate(1.6) contrast(1.25) sepia(0.3) hue-rotate(-15deg)'
-    : 'saturate(1.6) contrast(1.25)';
+  if (isNoaaFallback && basemap === 'light') {
+    pane.style.mixBlendMode = 'multiply';
+    pane.style.filter = 'invert(0.92) hue-rotate(195deg) saturate(2.1) contrast(1.25)';
+  } else {
+    pane.style.mixBlendMode = isNoaaFallback ? 'screen' : 'normal';
+    pane.style.filter = isNoaaFallback
+      ? 'saturate(1.6) contrast(1.25) sepia(0.3) hue-rotate(-15deg)'
+      : 'saturate(1.6) contrast(1.25)';
+  }
   return pane;
 }
 
@@ -99,9 +108,16 @@ export function mountGeostationaryCloudOverlay(
     mode?: 'clouds' | 'cloud_ir' | 'rain';
     mixBlendMode?: 'normal' | 'screen' | 'multiply';
     zIndex?: number;
+    basemap?: 'dark' | 'light';
   } = {}
 ): () => void {
-  const { opacity = 0.75, mode = 'clouds', mixBlendMode = 'normal', zIndex = 350 } = options;
+  const {
+    opacity = 0.75,
+    mode = 'clouds',
+    mixBlendMode = 'normal',
+    zIndex = 350,
+    basemap = 'dark'
+  } = options;
   let cancelled = false;
   const activeLayers: L.Layer[] = [];
 
@@ -200,7 +216,7 @@ export function mountGeostationaryCloudOverlay(
         Array.isArray(irFrames) && irFrames.length > 0 ? irFrames[irFrames.length - 1]?.path : null;
 
       if (data?.host && latestIrPath) {
-        ensureCloudIrPane(map, false);
+        ensureCloudIrPane(map, false, basemap);
         const rvIrLayer = L.tileLayer(`${data.host}${latestIrPath}/256/{z}/{x}/{y}/4/1_1.png`, {
           pane: CLOUD_IR_PANE_NAME,
           maxNativeZoom: 5,
@@ -216,7 +232,7 @@ export function mountGeostationaryCloudOverlay(
           if (irErr || cancelled) return;
           irErr = true;
           if (map.hasLayer(rvIrLayer)) map.removeLayer(rvIrLayer);
-          ensureCloudIrPane(map, true);
+          ensureCloudIrPane(map, true, basemap);
           attachLayer(
             L.tileLayer.wms('https://nowcoast.noaa.gov/geoserver/observations/satellite/wms', {
               pane: CLOUD_IR_PANE_NAME,
@@ -239,7 +255,7 @@ export function mountGeostationaryCloudOverlay(
       }
 
       // Seamless global geostationary IR mosaic (no Himawari/GOES vertical disk seams)
-      ensureCloudIrPane(map, true);
+      ensureCloudIrPane(map, true, basemap);
       attachLayer(
         L.tileLayer.wms('https://nowcoast.noaa.gov/geoserver/observations/satellite/wms', {
           pane: CLOUD_IR_PANE_NAME,
@@ -249,7 +265,7 @@ export function mountGeostationaryCloudOverlay(
           version: '1.3.0',
           maxNativeZoom: 5,
           maxZoom: 18,
-          opacity: 0.78,
+          opacity: basemap === 'light' ? 0.65 : 0.78,
           noWrap: true,
           bounds: SINGLE_WORLD_BOUNDS,
           attribution: '&copy; NOAA NCEP Seamless Global IR'
