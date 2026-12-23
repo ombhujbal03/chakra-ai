@@ -283,7 +283,7 @@ export async function fetchEarthquakeForecastGrid(
   const key = `grid:${minMag.toFixed(1)}:${model}`;
   return fetchCachedQuakeJson<QuakeForecastGridPayload>(
     key,
-    `/api/earthquake/forecast-grid?min_mag=${minMag.toFixed(1)}&model=${encodeURIComponent(model)}&refresh=${refresh}`,
+    `https://chakra-ai-61h6.onrender.com/api/earthquake/forecast-grid?min_mag=${minMag.toFixed(1)}&model=${encodeURIComponent(model)}&refresh=${refresh}`,
     'Forecast grid',
     refresh
   );
@@ -297,7 +297,7 @@ export async function fetchEarthquakeRegionCell(
   const key = `region:${lat.toFixed(2)}:${lon.toFixed(2)}:${minMag.toFixed(1)}`;
   return fetchCachedQuakeJson(
     key,
-    `/api/earthquake/region-query?lat=${lat}&lon=${lon}&min_mag=${minMag.toFixed(1)}`,
+    `https://chakra-ai-61h6.onrender.com/api/earthquake/region-query?lat=${lat}&lon=${lon}&min_mag=${minMag.toFixed(1)}`,
     'Region query'
   );
 }
@@ -310,7 +310,7 @@ export async function fetchRecentEarthquakes(
   const key = `events:${days}:${minMag.toFixed(1)}`;
   return fetchCachedQuakeJson(
     key,
-    `/api/earthquake/recent-events?days=${days}&min_mag=${minMag.toFixed(1)}&limit=350`,
+    `https://chakra-ai-61h6.onrender.com/api/earthquake/recent-events?days=${days}&min_mag=${minMag.toFixed(1)}&limit=350`,
     'Recent events',
     refresh
   );
@@ -323,7 +323,7 @@ export async function fetchEarthquakeVerification(
   const key = `verif:${minMag.toFixed(1)}`;
   return fetchCachedQuakeJson<QuakeVerificationPayload>(
     key,
-    `/api/earthquake/verification?min_mag=${minMag.toFixed(1)}`,
+    `https://chakra-ai-61h6.onrender.com/api/earthquake/verification?min_mag=${minMag.toFixed(1)}`,
     'Verification',
     refresh
   );
@@ -334,7 +334,7 @@ export async function fetchEarthquakeModelStatus(
 ): Promise<QuakeModelStatusPayload> {
   return fetchCachedQuakeJson<QuakeModelStatusPayload>(
     'model-status',
-    '/api/earthquake/model-status',
+    'https://chakra-ai-61h6.onrender.com/api/earthquake/model-status',
     'Model status',
     refresh
   );

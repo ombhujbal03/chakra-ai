@@ -1146,7 +1146,7 @@ export async function inspectPointSlopeStability(
 }
 
 export async function fetchLandslideValidationMetrics(): Promise<LandslideValidationMetrics> {
-  const remote = await fetchJsonSafe('/api/landslide/metrics', 15000);
+  const remote = await fetchJsonSafe('https://chakra-ai-61h6.onrender.com/api/landslide/metrics', 15000);
   if (remote && Array.isArray(remote.models) && Array.isArray(remote.reliability_bins)) {
     return {
       ...(remote as LandslideValidationMetrics),
@@ -1206,7 +1206,7 @@ export async function syncFieldLandslideToBackend(
   report: Omit<FieldLandslideReport, 'id' | 'dateIso' | 'isFieldReport'>
 ): Promise<FieldLandslideReport | null> {
   try {
-    const resp = await fetch('/api/landslide/reports', {
+    const resp = await fetch('https://chakra-ai-61h6.onrender.com/api/landslide/reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1229,7 +1229,7 @@ export async function syncFieldLandslideToBackend(
 
 export async function fetchSyncedFieldReports(): Promise<FieldLandslideReport[]> {
   const local = loadFieldLandslides();
-  const remote = await fetchJsonSafe('/api/landslide/reports', 4000);
+  const remote = await fetchJsonSafe('https://chakra-ai-61h6.onrender.com/api/landslide/reports', 4000);
   const remoteList: FieldLandslideReport[] = Array.isArray(remote?.reports) ? remote.reports : [];
   if (!remoteList.length) return local;
   const seen = new Set<string>();
@@ -1244,7 +1244,7 @@ export async function fetchSyncedFieldReports(): Promise<FieldLandslideReport[]>
 }
 
 export async function fetchLandslideConsensusSummary(): Promise<LandslideConsensusSummary | null> {
-  const data = await fetchJsonSafe('/api/landslide/live-consensus', 22000);
+  const data = await fetchJsonSafe('https://chakra-ai-61h6.onrender.com/api/landslide/live-consensus', 22000);
   if (!data || data.status !== 'ok') return null;
 
   const byId: LandslideConsensusSummary['verifiedCorridorsById'] = {};
@@ -1612,7 +1612,7 @@ function mapRawArchiveRecord(raw: any, isBenchmark: boolean): LandslideArchiveRe
 }
 
 export async function fetchLandslideArchive(): Promise<LandslideArchivePayload> {
-  const data = await fetchJsonSafe('/api/landslide/archive', 14000);
+  const data = await fetchJsonSafe('https://chakra-ai-61h6.onrender.com/api/landslide/archive', 14000);
   if (data && data.status === 'ok') {
     const benchmarks = Array.isArray(data.benchmarks)
       ? data.benchmarks.map((b: any) => mapRawArchiveRecord(b, true))

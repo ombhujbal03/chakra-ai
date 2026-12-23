@@ -118,7 +118,7 @@ export const chakraApi = {
       status: string;
       storage_mode: 'sqlite_persistent';
       database?: { engine: string; db_file: string };
-    }>('/api/v1/health');
+    }>('https://chakra-ai-61h6.onrender.com/api/v1/health');
     if (!data) {
       return {
         connected: false,
@@ -138,7 +138,7 @@ export const chakraApi = {
     password: string;
     role: 'IMD_SCIENTIST' | 'NDRF_COMMANDER';
   }): Promise<AuthApiResult<AuthResponseDTO>> {
-    const res = await fetchAuth<AuthResponseDTO>('/api/v1/auth/login', {
+    const res = await fetchAuth<AuthResponseDTO>('https://chakra-ai-61h6.onrender.com/api/v1/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload)
     });
@@ -154,7 +154,7 @@ export const chakraApi = {
     password: string;
     role: 'IMD_SCIENTIST' | 'NDRF_COMMANDER';
   }): Promise<AuthApiResult<AuthResponseDTO>> {
-    const res = await fetchAuth<AuthResponseDTO>('/api/v1/auth/register', {
+    const res = await fetchAuth<AuthResponseDTO>('https://chakra-ai-61h6.onrender.com/api/v1/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload)
     });
@@ -167,7 +167,7 @@ export const chakraApi = {
   async getMe(): Promise<{ user: AuthUserDTO; expires_at_utc?: string } | null> {
     const token = getAuthToken();
     if (!token) return null;
-    const res = await fetchJson<{ user: AuthUserDTO; expires_at_utc?: string }>('/api/v1/auth/me');
+    const res = await fetchJson<{ user: AuthUserDTO; expires_at_utc?: string }>('https://chakra-ai-61h6.onrender.com/api/v1/auth/me');
     if (!res) {
       clearAuthToken();
       return null;
@@ -177,7 +177,7 @@ export const chakraApi = {
 
   async logout(): Promise<void> {
     if (getAuthToken()) {
-      await fetchJson('/api/v1/auth/logout', { method: 'POST' });
+      await fetchJson('https://chakra-ai-61h6.onrender.com/api/v1/auth/logout', { method: 'POST' });
     }
     clearAuthToken();
   },
@@ -190,7 +190,7 @@ export const chakraApi = {
     intensity_delta_kt: number;
     reason: string;
   }) {
-    return fetchJson('/api/v1/telemetry/track-shift', {
+    return fetchJson('https://chakra-ai-61h6.onrender.com/api/v1/telemetry/track-shift', {
       method: 'POST',
       body: JSON.stringify(payload)
     });
@@ -219,18 +219,18 @@ export const chakraApi = {
         peak_gusts_kmh: number;
         projected_surge_meters: number;
       };
-    }>('/api/v1/agent/command', {
+    }>('https://chakra-ai-61h6.onrender.com/api/v1/agent/command', {
       method: 'POST',
       body: JSON.stringify(payload)
     });
   },
 
   async getShelterReroutes(stormId: string) {
-    return fetchJson<{ reroutes: Record<string, number> }>(`/api/v1/shelters/${stormId}`);
+    return fetchJson<{ reroutes: Record<string, number> }>(`https://chakra-ai-61h6.onrender.com/api/v1/shelters/${stormId}`);
   },
 
   async persistShelterReroute(stormId: string, shelterId: string, transferredCount: number, undo = false) {
-    return fetchJson('/api/v1/shelters/reroute', {
+    return fetchJson('https://chakra-ai-61h6.onrender.com/api/v1/shelters/reroute', {
       method: 'POST',
       body: JSON.stringify({
         storm_id: stormId,
@@ -242,11 +242,11 @@ export const chakraApi = {
   },
 
   async getDistrictDeployments(stormId: string) {
-    return fetchJson<{ deployments: Record<string, boolean> }>(`/api/v1/districts/deployments/${stormId}`);
+    return fetchJson<{ deployments: Record<string, boolean> }>(`https://chakra-ai-61h6.onrender.com/api/v1/districts/deployments/${stormId}`);
   },
 
   async persistDistrictDeployment(stormId: string, districtName: string, deployed: boolean) {
-    return fetchJson('/api/v1/districts/deploy', {
+    return fetchJson('https://chakra-ai-61h6.onrender.com/api/v1/districts/deploy', {
       method: 'POST',
       body: JSON.stringify({
         storm_id: stormId,
@@ -259,11 +259,11 @@ export const chakraApi = {
   async getSarDispatches(stormId: string) {
     return fetchJson<{
       dispatches: { grid_id: string; dispatched_at_utc: string }[];
-    }>(`/api/v1/sar/dispatches/${stormId}`);
+    }>(`https://chakra-ai-61h6.onrender.com/api/v1/sar/dispatches/${stormId}`);
   },
 
   async runSarAnalysis(stormId: string) {
-    return fetchJson('/api/v1/sar/analyze-damage', {
+    return fetchJson('https://chakra-ai-61h6.onrender.com/api/v1/sar/analyze-damage', {
       method: 'POST',
       body: JSON.stringify({ storm_id: stormId })
     });
@@ -276,7 +276,7 @@ export const chakraApi = {
     strandedEstimate: number,
     active: boolean
   ) {
-    return fetchJson('/api/v1/sar/dispatch', {
+    return fetchJson('https://chakra-ai-61h6.onrender.com/api/v1/sar/dispatch', {
       method: 'POST',
       body: JSON.stringify({
         storm_id: stormId,
@@ -289,7 +289,7 @@ export const chakraApi = {
   },
 
   async listWebhooks() {
-    return fetchJson<{ storage_mode: string; subscriptions: BackendWebhookSub[] }>('/api/v1/webhooks');
+    return fetchJson<{ storage_mode: string; subscriptions: BackendWebhookSub[] }>('https://chakra-ai-61h6.onrender.com/api/v1/webhooks');
   },
 
   async subscribeWebhook(
@@ -301,7 +301,7 @@ export const chakraApi = {
       subscribed_events: string[];
     }
   ) {
-    return fetchJson<{ subscription: BackendWebhookSub }>('/api/v1/webhooks/subscribe', {
+    return fetchJson<{ subscription: BackendWebhookSub }>('https://chakra-ai-61h6.onrender.com/api/v1/webhooks/subscribe', {
       method: 'POST',
       headers: { 'X-CHAKRA-API-KEY': apiKey },
       body: JSON.stringify(payload)
@@ -309,14 +309,14 @@ export const chakraApi = {
   },
 
   async toggleWebhook(webhookId: string, enabled: boolean) {
-    return fetchJson(`/api/v1/webhooks/${webhookId}`, {
+    return fetchJson(`https://chakra-ai-61h6.onrender.com/api/v1/webhooks/${webhookId}`, {
       method: 'PATCH',
       body: JSON.stringify({ enabled })
     });
   },
 
   async deleteWebhook(webhookId: string) {
-    return fetchJson(`/api/v1/webhooks/${webhookId}`, {
+    return fetchJson(`https://chakra-ai-61h6.onrender.com/api/v1/webhooks/${webhookId}`, {
       method: 'DELETE'
     });
   },
@@ -326,7 +326,7 @@ export const chakraApi = {
       hmac_sha256_signature: string;
       dispatched_at_utc: string;
       deliveries: { id: string; status: string; latency_ms: number | null }[];
-    }>('/api/v1/webhooks/fanout', {
+    }>('https://chakra-ai-61h6.onrender.com/api/v1/webhooks/fanout', {
       method: 'POST',
       headers: { 'X-CHAKRA-API-KEY': apiKey },
       body: JSON.stringify({

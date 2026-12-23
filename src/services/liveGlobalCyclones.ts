@@ -259,7 +259,7 @@ interface GdacsEventItem {
 
 async function fetchGdacsTropicalCyclones(nowMs: number): Promise<GdacsEventItem[]> {
   // 1. Try self-hosted FastAPI proxy first (avoids browser CORS issues); fall back to AllOrigins proxy
-  let res = await fetchJsonWithTimeout('/api/gdacs-tc', 7000);
+  let res = await fetchJsonWithTimeout('https://chakra-ai-61h6.onrender.com/api/gdacs-tc', 7000);
   if (!res || !Array.isArray(res?.features) || res.features.length === 0) {
     const directUrl = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC';
     const aoUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(directUrl)}`;
@@ -368,7 +368,7 @@ interface JtwcStormItem {
 }
 
 async function fetchJtwcActiveStorms(): Promise<JtwcStormItem[]> {
-  const data = await fetchJsonWithTimeout('/api/jtwc-tc', 7500);
+  const data = await fetchJsonWithTimeout('https://chakra-ai-61h6.onrender.com/api/jtwc-tc', 7500);
   const storms: any[] = Array.isArray(data?.storms) ? data.storms : [];
   return storms.filter(
     (s) => s && typeof s.lat === 'number' && typeof s.lng === 'number' && s.name
@@ -737,7 +737,7 @@ async function executeLiveGlobalCyclonesFetch(): Promise<LiveGlobalFeedResult> {
     'https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=closed&limit=25';
 
   // 1. Primary: Self-Hosted FastAPI Multi-Source Consensus & Freshness Engine
-  const consensusResp = await fetchJsonWithTimeout('/api/cyclones/live-consensus', 12000);
+  const consensusResp = await fetchJsonWithTimeout('https://chakra-ai-61h6.onrender.com/api/cyclones/live-consensus', 12000);
   if (consensusResp?.status === 'ok' && Array.isArray(consensusResp.active_storms)) {
     const eonetClosedData = await fetchJsonWithTimeout(eonetClosedUrl, 4500);
     const closedEvents: any[] = Array.isArray(eonetClosedData?.events) ? eonetClosedData.events : [];

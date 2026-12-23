@@ -575,7 +575,7 @@ export async function fetchVolcanoConsensus(
 ): Promise<VolcanoConsensusPayload> {
   try {
     const query = forceRefresh ? '?force_refresh=true' : '';
-    const res = await fetch(`/api/volcano/live-consensus${query}`, {
+    const res = await fetch(`https://chakra-ai-61h6.onrender.com/api/volcano/live-consensus${query}`, {
       signal: AbortSignal.timeout(28000)
     });
     if (res.ok) {
@@ -614,7 +614,7 @@ export async function fetchVolcanoArchive(): Promise<{
   checkedAtIso: string;
 }> {
   try {
-    const res = await fetch('/api/volcano/archive', {
+    const res = await fetch('https://chakra-ai-61h6.onrender.com/api/volcano/archive', {
       signal: AbortSignal.timeout(12000)
     });
     if (res.ok) {
@@ -728,7 +728,7 @@ function persistVolcanoCatalogCache(payload: VolcanoCatalogPayload): void {
 
 export async function fetchVolcanoCatalog(): Promise<VolcanoCatalogPayload | null> {
   try {
-    const res = await fetch('/api/volcano/catalog', {
+    const res = await fetch('https://chakra-ai-61h6.onrender.com/api/volcano/catalog', {
       signal: AbortSignal.timeout(28000)
     });
     if (res.ok) {

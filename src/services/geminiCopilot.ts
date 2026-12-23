@@ -63,7 +63,7 @@ export async function checkBackendGeminiStatus(): Promise<boolean> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2000);
   try {
-    const resp = await fetch('/api/copilot/status', { signal: controller.signal });
+    const resp = await fetch('https://chakra-ai-61h6.onrender.com/api/copilot/status', { signal: controller.signal });
     if (!resp.ok) return false;
     const data = (await resp.json()) as { backend_gemini_configured?: boolean };
     return Boolean(data?.backend_gemini_configured);
@@ -243,7 +243,7 @@ export async function queryGeminiCopilot(params: {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
-    const resp = await fetch('/api/copilot/chat', {
+    const resp = await fetch('https://chakra-ai-61h6.onrender.com/api/copilot/chat', {
       method: 'POST',
       signal: controller.signal,
       headers: { 'Content-Type': 'application/json' },
