@@ -38,7 +38,8 @@ import {
   fetchVolcanoArchive,
   fetchVolcanoCatalog,
   fetchVolcanoConsensus,
-  getCachedVolcanoCatalogFallback
+  getCachedVolcanoCatalogFallback,
+  getCachedVolcanoConsensusFallback
 } from '../services/volcanoService';
 
 interface VolcanoWatchViewProps {
@@ -84,7 +85,9 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
   const userRole = userSession?.role || 'IMD_SCIENTIST';
   const isNdrf = userRole === 'NDRF_COMMANDER';
 
-  const [payload, setPayload] = useState<VolcanoConsensusPayload | null>(null);
+  const [payload, setPayload] = useState<VolcanoConsensusPayload | null>(() =>
+    getCachedVolcanoConsensusFallback()
+  );
   const [catalog, setCatalog] = useState<VolcanoCatalogPayload | null>(() =>
     getCachedVolcanoCatalogFallback()
   );
@@ -109,7 +112,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
   // Matrix filters & NDRF operational dispatches
   const [matrixSearch, setMatrixSearch] = useState<string>('');
   const [matrixCodeFilter, setMatrixCodeFilter] = useState<'All' | VolcanoAviationCode>('All');
-  const [includeReferenceCorridors, setIncludeReferenceCorridors] = useState<boolean>(false);
+  const [includeReferenceCorridors, setIncludeReferenceCorridors] = useState<boolean>(true);
   const [dispatchedIds, setDispatchedIds] = useState<Record<string, boolean>>({});
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -904,58 +907,79 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
         )}
 
         {/* 4 KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
-            <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
-              Active / Unrest Global
-            </p>
-            <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-slate-900">
-              {activeCountVal.toLocaleString()}{' '}
-              <span className="text-sm font-semibold text-amber-700">
-                + {unrestCountVal.toLocaleString()} unrest
-              </span>
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Across <span className="font-mono tabular-nums">{totalVolcanoCount.toLocaleString()}</span> Holocene centers
-            </p>
-          </div>
+        {(() => {
+          const showKpiSkeleton = isLoading && !payload && !catalog;
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
+                <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
+                  Active / Unrest Global
+                </p>
+                {showKpiSkeleton ? (
+                  <div className="mt-2.5 h-8 w-32 rounded-lg bg-slate-200/80 animate-pulse" />
+                ) : (
+                  <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-slate-900">
+                    {activeCountVal.toLocaleString()}{' '}
+                    <span className="text-sm font-semibold text-amber-700">
+                      + {unrestCountVal.toLocaleString()} unrest
+                    </span>
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  Across <span className="font-mono tabular-nums">{totalVolcanoCount.toLocaleString()}</span> Holocene centers
+                </p>
+              </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
-            <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
-              Seismic Swarms (72h)
-            </p>
-            <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-slate-900">
-              {kpis.totalSwarms}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              USGS M≥2.5 tremors within 50 km craters
-            </p>
-          </div>
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
+                <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
+                  Seismic Swarms (72h)
+                </p>
+                {showKpiSkeleton ? (
+                  <div className="mt-2.5 h-8 w-16 rounded-lg bg-slate-200/80 animate-pulse" />
+                ) : (
+                  <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-slate-900">
+                    {kpis.totalSwarms}
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  USGS M≥2.5 tremors within 50 km craters
+                </p>
+              </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
-            <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
-              Red / Orange Aviation Codes
-            </p>
-            <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-rose-700">
-              {kpis.highAvCount}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Elevated VAAC / FIR flight reroute watch
-            </p>
-          </div>
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
+                <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
+                  Red / Orange Aviation Codes
+                </p>
+                {showKpiSkeleton ? (
+                  <div className="mt-2.5 h-8 w-16 rounded-lg bg-slate-200/80 animate-pulse" />
+                ) : (
+                  <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-rose-700">
+                    {kpis.highAvCount}
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  Elevated VAAC / FIR flight reroute watch
+                </p>
+              </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
-            <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
-              Peak Ash Drift Wind
-            </p>
-            <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-[#0284C7]">
-              {kpis.peakWind} <span className="text-base font-semibold text-slate-500">kt</span>
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Open-Meteo live summit plume vector
-            </p>
-          </div>
-        </div>
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)]">
+                <p className="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-500">
+                  Peak Ash Drift Wind
+                </p>
+                {showKpiSkeleton ? (
+                  <div className="mt-2.5 h-8 w-24 rounded-lg bg-slate-200/80 animate-pulse" />
+                ) : (
+                  <p className="mt-2 text-3xl font-extrabold font-mono tabular-nums text-[#0284C7]">
+                    {kpis.peakWind} <span className="text-base font-semibold text-slate-500">kt</span>
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  Open-Meteo live summit plume vector
+                </p>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Quiet-State Banner if 0 active within 7 days */}
         {!isLoading && activeCountVal === 0 && (

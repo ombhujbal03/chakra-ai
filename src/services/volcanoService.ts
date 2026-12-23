@@ -537,6 +537,39 @@ async function fetchBrowserVolcanoFallback(): Promise<VolcanoConsensusPayload> {
   };
 }
 
+const VOLCANO_CONSENSUS_STORAGE_KEY = 'chakra_volcano_consensus_cache_v1';
+let _memoryVolcanoConsensusCache: VolcanoConsensusPayload | null = null;
+
+export function getCachedVolcanoConsensusFallback(): VolcanoConsensusPayload | null {
+  if (_memoryVolcanoConsensusCache) {
+    return _memoryVolcanoConsensusCache;
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(VOLCANO_CONSENSUS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as VolcanoConsensusPayload;
+    if (parsed && Array.isArray(parsed.activeVolcanoes)) {
+      _memoryVolcanoConsensusCache = { ...parsed, isBackendLive: false };
+      return _memoryVolcanoConsensusCache;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
+function persistVolcanoConsensusCache(payload: VolcanoConsensusPayload): void {
+  if (!payload) return;
+  _memoryVolcanoConsensusCache = payload;
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(VOLCANO_CONSENSUS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
 export async function fetchVolcanoConsensus(
   forceRefresh = false
 ): Promise<VolcanoConsensusPayload> {
@@ -547,7 +580,7 @@ export async function fetchVolcanoConsensus(
     });
     if (res.ok) {
       const data = await res.json();
-      return {
+      const parsed: VolcanoConsensusPayload = {
         status: String(data.status || 'ok'),
         activeVolcanoes: Array.isArray(data.active_volcanoes)
           ? data.active_volcanoes.map(mapRawVolcano)
@@ -566,11 +599,13 @@ export async function fetchVolcanoConsensus(
         checkedAtIso: String(data.checked_at_iso || new Date().toISOString()),
         isBackendLive: true
       };
+      persistVolcanoConsensusCache(parsed);
+      return parsed;
     }
   } catch {
-    // Fall back to direct EONET read below if FastAPI backend is offline
+    // Fall back to cached consensus or direct EONET read below if FastAPI backend is offline
   }
-  return fetchBrowserVolcanoFallback();
+  return getCachedVolcanoConsensusFallback() || fetchBrowserVolcanoFallback();
 }
 
 export async function fetchVolcanoArchive(): Promise<{

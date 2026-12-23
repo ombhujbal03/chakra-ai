@@ -653,7 +653,7 @@ export async function fetchEonetLandslides(): Promise<EonetLandslideEvent[]> {
 
     parsed.push({
       id: String(ev.id),
-      title: String(ev.title || 'NASA EONET Landslide Event'),
+      title: sanitizeLandslideTitle(String(ev.title || 'NASA EONET Landslide Event')),
       status: ev.closed ? 'closed' : 'open',
       dateIso: String(latest.date || ev.closed || new Date().toISOString()),
       lat,
@@ -1269,7 +1269,7 @@ export async function fetchLandslideConsensusSummary(): Promise<LandslideConsens
   const recentEvents: EonetLandslideEvent[] = Array.isArray(data.recent_events)
     ? data.recent_events.map((ev: any) => ({
         id: String(ev.id),
-        title: String(ev.title || 'NASA EONET Landslide'),
+        title: sanitizeLandslideTitle(String(ev.title || 'NASA EONET Landslide')),
         status: 'open' as const,
         dateIso: String(ev.dateIso || new Date().toISOString()),
         lat: Number(ev.lat),
@@ -1559,6 +1559,10 @@ export const HISTORICAL_LANDSLIDE_BENCHMARKS: LandslideArchiveRecord[] = [
   }
 ];
 
+function sanitizeLandslideTitle(rawTitle: string): string {
+  return rawTitle.replace(/\bFlooda\b/g, 'Floods').trim();
+}
+
 function mapRawArchiveRecord(raw: any, isBenchmark: boolean): LandslideArchiveRecord {
   const rawType = String(raw.type || 'Debris Flow');
   const type: LandslideArchiveRecord['type'] =
@@ -1567,14 +1571,19 @@ function mapRawArchiveRecord(raw: any, isBenchmark: boolean): LandslideArchiveRe
   const regionKey: LandslideArchiveRegionKey =
     rawKey === 'western-ghats' || rawKey === 'himalayan-ne' ? rawKey : 'global';
 
+  const cleanTitle = sanitizeLandslideTitle(String(raw.title || 'Archived Landslide Event'));
+  const cleanStateProvince = sanitizeLandslideTitle(
+    String(raw.state_province || raw.region || 'Regional Sector')
+  );
+
   return {
     id: String(raw.id || Math.random()),
-    title: String(raw.title || 'Archived Landslide Event'),
+    title: cleanTitle,
     date: String(raw.date || 'Archived'),
     lat: Number(raw.lat ?? 0),
     lng: Number(raw.lng ?? 0),
     country: String(raw.country || 'Global'),
-    stateProvince: String(raw.state_province || raw.region || 'Regional Sector'),
+    stateProvince: cleanStateProvince,
     region: String(raw.region || 'Global'),
     regionKey,
     corridor: String(raw.corridor || 'Regional Slope Corridor'),

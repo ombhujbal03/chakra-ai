@@ -451,7 +451,7 @@ async def _fetch_eonet_landslides(
             recent_events.append(
                 {
                     "id": str(ev.get("id") or f"eonet_ls_{lat}_{lng}"),
-                    "title": str(ev.get("title") or "NASA EONET Landslide"),
+                    "title": _sanitize_eonet_title(str(ev.get("title") or "NASA EONET Landslide")),
                     "status": "open",
                     "lat": lat,
                     "lng": lng,
@@ -750,6 +750,12 @@ def _infer_landslide_region(lat: float, lng: float, title: str) -> Tuple[str, st
     return "Global", "global"
 
 
+def _sanitize_eonet_title(raw_title: str) -> str:
+    import re
+    cleaned = re.sub(r"\bFlooda\b", "Floods", raw_title.strip())
+    return cleaned
+
+
 def _infer_landslide_type(title: str) -> str:
     t = title.lower()
     if "mud" in t or "lahar" in t:
@@ -815,7 +821,7 @@ async def compute_landslide_archive() -> Dict[str, Any]:
                             continue
 
                         seen_ids.add(ev_id)
-                        title = str(ev.get("title") or "NASA EONET Landslide").strip()
+                        title = _sanitize_eonet_title(str(ev.get("title") or "NASA EONET Landslide"))
                         region_label, region_key = _infer_landslide_region(lat, lng, title)
                         slide_type = _infer_landslide_type(title)
                         sources = ev.get("sources") or []
