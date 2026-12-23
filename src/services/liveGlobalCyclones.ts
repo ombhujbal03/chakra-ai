@@ -317,7 +317,7 @@ interface NhcStormItem {
 }
 
 async function fetchNhcActiveStorms(): Promise<NhcStormItem[]> {
-  const nhcUrl = 'https://www.nhc.noaa.gov/CurrentStorms.json';
+  const nhcUrl = 'https://chakra-ai-61h6.onrender.com/api/noaa/current-storms';
   let data = await fetchJsonWithTimeout(nhcUrl, 5000);
   if (!data || !Array.isArray(data?.activeStorms)) {
     data = await fetchJsonWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(nhcUrl)}`, 6000);

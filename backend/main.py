@@ -834,7 +834,13 @@ AUTO_ARCHIVE_MEM: Dict[str, Dict[str, Any]] = {}
 @app.get("/api/archive")
 async def list_auto_archived_cyclones():
     return {"items": list(AUTO_ARCHIVE_MEM.values())}
-
+    
+@app.get("/api/noaa/current-storms")
+async def get_noaa_current_storms():
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get("https://www.nhc.noaa.gov/CurrentStorms.json")
+        resp.raise_for_status()
+        return resp.json()
 
 @app.post("/api/archive")
 async def store_auto_archived_cyclone(payload: Dict[str, Any]):
