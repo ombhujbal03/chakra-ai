@@ -1,7 +1,5 @@
-@"
 fastapi
 uvicorn
 httpx
 requests
 pydantic
-"@ | Out-File -FilePath backend\requirements.txt -Encoding utf8
