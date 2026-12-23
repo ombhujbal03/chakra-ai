@@ -407,7 +407,7 @@ export function promoteEndedLiveCyclones(
   // Best-effort non-blocking backend sync
   if (newlyPromoted.length > 0 && typeof fetch !== 'undefined') {
     newlyPromoted.forEach((item) => {
-      fetch('/api/archive', {
+      fetch('https://chakra-ai-61h6.onrender.com/api/archive', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ storm_id: item.id, payload: item })
