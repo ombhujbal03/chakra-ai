@@ -388,11 +388,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Collapsible Sticky Rail */}
+      {/* Desktop Collapsible Rail */}
       {isOpen && (
         <aside
           aria-label="CHAKRA-AI Module Navigation"
-          className="hidden lg:block w-64 shrink-0 bg-white border-r border-slate-200 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto"
+          className="hidden lg:block w-64 shrink-0 bg-white border-r border-slate-200 h-full overflow-y-auto"
         >
           {renderSidebarNavContent()}
         </aside>

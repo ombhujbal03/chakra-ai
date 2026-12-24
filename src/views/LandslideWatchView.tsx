@@ -612,6 +612,7 @@ export const LandslideWatchView: React.FC<LandslideWatchViewProps> = ({
 
     const saved = saveFieldLandslide(payload);
     setFieldReports((prev) => [saved, ...prev]);
+    setShowFieldMarkers(true);
     setIsReportModalOpen(false);
     setReportTitle('');
     setReportDesc('');
@@ -1405,6 +1406,18 @@ export const LandslideWatchView: React.FC<LandslideWatchViewProps> = ({
             )}
           </div>
 
+          {/* Bottom-Left Field Reports Empty Hint Badge */}
+          {showFieldMarkers && fieldReports.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setIsReportModalOpen(true)}
+              className="absolute bottom-3.5 left-3.5 z-30 bg-white/95 backdrop-blur-md border border-violet-200 hover:border-violet-300 text-violet-800 rounded-xl px-3 py-1.5 shadow-sm text-[11px] font-medium flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" />
+              <span>0 Field Reports logged yet — click &lsquo;+ Report Landslide / Road Blockage&rsquo; to add one</span>
+            </button>
+          )}
+
           {/* Top-Right Floating Map Layer Toggles */}
           <div className="absolute top-3.5 right-3.5 z-30 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-2 shadow-sm flex flex-col gap-1 text-xs">
             <div className="px-2 py-1 text-[10px] font-sans font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1">
@@ -1414,20 +1427,35 @@ export const LandslideWatchView: React.FC<LandslideWatchViewProps> = ({
             {[
               { label: '1–6d Risk Zones', active: showPredictedZones, toggle: () => setShowPredictedZones((v) => !v) },
               { label: 'NASA EONET Incidents', active: showEonetMarkers, toggle: () => setShowEonetMarkers((v) => !v) },
-              { label: 'Field Reports', active: showFieldMarkers, toggle: () => setShowFieldMarkers((v) => !v) },
+              {
+                label: 'Field Reports',
+                active: showFieldMarkers,
+                toggle: () =>
+                  setShowFieldMarkers((v) => {
+                    const next = !v;
+                    if (next && fieldReports.length === 0) {
+                      showActionToast(
+                        "0 Field Reports logged yet — click '+ Report Landslide / Road Blockage' to add one"
+                      );
+                    }
+                    return next;
+                  })
+              },
               { label: 'Satellite Clouds', active: showSatelliteClouds, toggle: () => setShowSatelliteClouds((v) => !v) }
             ].map((item) => (
               <button
                 key={item.label}
                 type="button"
+                aria-pressed={item.active}
                 onClick={item.toggle}
-                className={`px-3 py-1.5 rounded-xl font-medium text-left transition-all cursor-pointer border ${
+                className={`px-3 py-1.5 rounded-xl font-medium text-left transition-all cursor-pointer border flex items-center justify-between gap-2 ${
                   item.active
                     ? 'bg-[#F0F9FF] text-[#0284C7] border-[#BAE6FD]'
                     : 'bg-white text-slate-600 border-transparent hover:bg-slate-50'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.active && <span className="w-1.5 h-1.5 rounded-full bg-[#0284C7] shrink-0" />}
               </button>
             ))}
           </div>

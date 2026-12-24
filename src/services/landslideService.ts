@@ -1229,7 +1229,7 @@ export async function syncFieldLandslideToBackend(
 
 export async function fetchSyncedFieldReports(): Promise<FieldLandslideReport[]> {
   const local = loadFieldLandslides();
-  const remote = await fetchJsonSafe('https://chakra-ai-61h6.onrender.com/api/landslide/reports', 4000);
+  const remote = await fetchJsonSafe('https://chakra-ai-61h6.onrender.com/api/landslide/reports', 20000);
   const remoteList: FieldLandslideReport[] = Array.isArray(remote?.reports) ? remote.reports : [];
   if (!remoteList.length) return local;
   const seen = new Set<string>();

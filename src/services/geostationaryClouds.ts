@@ -59,7 +59,7 @@ export function ensureCloudPane(
   pane.style.mixBlendMode = mixBlendMode;
   pane.style.filter =
     mixBlendMode === 'multiply'
-      ? 'contrast(1.18) brightness(1.02) blur(0.4px)'
+      ? 'invert(0.92) hue-rotate(195deg) saturate(2.1) contrast(1.25)'
       : 'contrast(1.25) brightness(1.08) blur(0.5px)';
   pane.classList.remove('mix-blend-screen');
   return pane;
@@ -277,20 +277,22 @@ export function mountGeostationaryCloudOverlay(
     ensureCloudPane(map, { zIndex, mixBlendMode });
     let emptyTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const attachMesonetFallback = () => {
+    const attachNoaaCloudFallback = () => {
       if (cancelled) return;
       attachLayer(
-        L.tileLayer('https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/global-ir-sat/{z}/{x}/{y}.png', {
+        L.tileLayer.wms('https://nowcoast.noaa.gov/geoserver/observations/satellite/wms', {
           pane: CLOUD_PANE_NAME,
-          zIndex,
-          maxNativeZoom: 8,
+          layers: 'global_longwave_imagery_mosaic',
+          format: 'image/png',
+          transparent: true,
+          version: '1.3.0',
+          maxNativeZoom: 5,
           maxZoom: 18,
           opacity,
           className: 'transition-opacity duration-300',
           noWrap: true,
           bounds: SINGLE_WORLD_BOUNDS,
-          errorTileUrl: TRANSPARENT_TILE_DATA_URL,
-          attribution: '&copy; IEM Global IR Satellite'
+          attribution: '&copy; NOAA NCEP Seamless Global IR Satellite'
         })
       );
     };
@@ -345,7 +347,7 @@ export function mountGeostationaryCloudOverlay(
             if (map.hasLayer(rvCloudLayer)) {
               map.removeLayer(rvCloudLayer);
             }
-            attachMesonetFallback();
+            attachNoaaCloudFallback();
           };
 
           rvCloudLayer.on('tileload', () => {
@@ -367,7 +369,7 @@ export function mountGeostationaryCloudOverlay(
 
           attachLayer(rvCloudLayer);
         } else {
-          attachMesonetFallback();
+          attachNoaaCloudFallback();
         }
       });
     }

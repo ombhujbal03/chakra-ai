@@ -102,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({
       : baseCrumb.page;
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-2.5">
+    <header className="sticky top-0 z-50 shrink-0 w-full bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-2.5">
       <div className="w-full flex items-center justify-between gap-3">
         {/* Left: Hamburger Menu Button (≡) + CHAKRA-AI LIVE + Active Breadcrumb */}
         <div className="flex items-center gap-3 min-w-0">

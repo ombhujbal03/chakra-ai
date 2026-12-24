@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChakraGlobalProvider,
   useChakraGlobal,
@@ -59,6 +59,7 @@ const DashboardShell: React.FC = () => {
   const [activeVolcanoCount, setActiveVolcanoCount] = useState<number>(0);
   const [earthquakeSection, setEarthquakeSection] = useState<EarthquakeSectionTarget>('earthquake-live');
   const [elevatedEarthquakeCount, setElevatedEarthquakeCount] = useState<number>(0);
+  const mainScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!userSession?.isLoggedIn) return;
@@ -81,6 +82,9 @@ const DashboardShell: React.FC = () => {
   }, [userSession?.isLoggedIn]);
 
   useEffect(() => {
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTo({ top: 0 });
+    }
     if (typeof window !== 'undefined') {
       window.scrollTo(0, 0);
     }
@@ -200,8 +204,8 @@ const DashboardShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 w-full text-slate-900 antialiased selection:bg-sky-500 selection:text-white">
-      {/* Minimal Sticky Top Bar with Left Hamburger Trigger */}
+    <div className="h-screen flex flex-col bg-slate-50 w-full text-slate-900 antialiased selection:bg-sky-500 selection:text-white overflow-hidden">
+      {/* Sticky Top Bar Anchored Strictly Above Scrollable Workspace */}
       <Header
         currentRoute={currentRoute}
         activeLandslideSection={landslideSection}
@@ -229,8 +233,8 @@ const DashboardShell: React.FC = () => {
         isOfflineCached={isOfflineCached}
       />
 
-      {/* Collapsible Left Sidebar + Fluid Content Area */}
-      <div className="flex flex-1 min-h-screen min-w-0 bg-slate-50">
+      {/* Collapsible Left Sidebar + Independently Scrollable Content Area */}
+      <div className="flex flex-1 min-h-0 min-w-0 bg-slate-50 overflow-hidden">
         <Sidebar
           isOpen={isSidebarOpen}
           onCloseMobile={() => {
@@ -254,7 +258,7 @@ const DashboardShell: React.FC = () => {
           elevatedEarthquakeCount={elevatedEarthquakeCount}
         />
 
-        <div className="flex-1 min-w-0 flex flex-col">
+        <div ref={mainScrollRef} className="flex-1 min-w-0 flex flex-col overflow-y-auto">
           {/* Live Global Basin & Active-Storm Sub-Bar */}
           {currentRoute === '/command' && (
             <GlobalBasinSwitcher
@@ -271,7 +275,7 @@ const DashboardShell: React.FC = () => {
           )}
 
           {/* Clean Centered Operational Viewport (isolated stacking context below sticky top bar) */}
-          <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-7 sm:pt-8 pb-8 scroll-pt-20 relative z-0 isolate">
+          <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 pb-8 relative z-0 isolate">
             {renderRoutedView()}
           </main>
 
