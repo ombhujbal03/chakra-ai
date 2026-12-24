@@ -1,67 +1,65 @@
-# CHAKRA-AI
+<div align="center">
 
-**Multi-Hazard Early Warning & Intelligence Platform** covering **Cyclone**, **Landslide**, **Volcano**, and **Earthquake** monitoring with live consensus verification, interactive GIS visualizations, and role-based command workflows.
+# 🌪️ CHAKRA-AI
+### Multi-Hazard Environmental Monitoring & Early Warning Platform
 
----
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Cloudflare%20Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://chakra-ai.ombhujbal4545.workers.dev)
+[![React](https://img.shields.io/badge/React-TypeScript-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
-## Features
+Real-time intelligence for **cyclones, landslides, earthquakes, and volcanoes** — powered by live satellite overlays, Bayesian slope modeling, and multi-source consensus feeds.
 
-### 1. Cyclone Command (`QUIET` / Active / Benchmark Drills)
-- **Live Global Watch:** Interactive Leaflet GIS map with ambient global wind, temperature/SST, and pressure layers. Storm-centered vortex animation activates only when an active cyclone is tracked or a historical benchmark drill (`MAHAVEG` / `AMPHAN`) is loaded.
-- **Tactical Evacuation:** Coastal surge clearance charts (`MCS-101`, `MCS-102`, `MCS-103`) and an **Agentic AI Co-Pilot** slide-over drawer.
-- **Past Cyclones Archive & SAR Vision:** Historical storm records and damage assessment views.
+**[Launch Live App →](https://chakra-ai.ombhujbal4545.workers.dev)**
 
-### 2. Landslide Watch
-- **1–6 Day Slope Early Warning:** Multi-source consensus and freshness verification across live data feeds with a 12-day hydrograph.
-- **Past Landslides Archive:** Detailed historical case studies (e.g., Malin Landslide) with technical breakdowns.
-- **Calibration & Field Reports:** Live model validation metrics (`FastAPI Live · 2021–2024 Holdout`) and role-based field incident reporting.
-- **Ghat Blockage Matrix:** Corridor risk tracking for slope instability.
-
-### 3. Volcano Watch
-- **Live Global Volcano Watch:** Monitors 1,250 Holocene volcanoes, tracking active eruptions (e.g., Kilauea), unrest alerts, and thermal hotspots.
-- **Historical Eruptions Archive:** Case studies and regional volcano detail cards (e.g., East African Rift, Barren Island).
-- **Ashfall & Aviation Matrix:** Aviation color code dispatch and corridor monitoring.
-
-### 4. Earthquake Risk (`QUAKECAST-24`)
-- **Live 24h Forecast:** 24-hour probabilistic seismic risk monitoring over live USGS global catalogs with a `1° × 1°` grid inspector on an Esri basemap.
-- **Verification & Backtest:** Interactive reliability calibration curve with hover tooltips across probability bins.
-- **Recent M4+ Catalog:** Live filterable catalog of recent M4+ seismic events.
-
-### Role-Based Access Control (RBAC)
-- Switch between **IMD – RSMC** and **NDRF / SDMA** command views, dynamically tailoring sub-tabs such as **Field Incident Reports**.
+</div>
 
 ---
 
-## Tech Stack
+## ✨ Key Features
 
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Leaflet
-- **Backend:** Python, FastAPI, SQLite
-- **Data Integrations:** USGS, NASA EONET, Open-Meteo, GDACS
+- **🌀 Cyclone Monitoring:** Multi-basin tropical cyclone tracking with interactive maps and coastal risk visualization.
+- **⛰️ Landslide Intelligence & 1–6 Day Early Warning:** Calibrated Bayesian slope engine with antecedent/forecast rainfall vs. root-zone soil saturation charts (27–81 cm), **NOAA NCEP Global IR satellite cloud overlays**, and crowd-sourced geo-tagged field reporting.
+- **🌋 Volcano & 🌎 Earthquake Tracking:** Live global seismic and volcanic activity feeds mapped in real time.
+- **📡 Multi-Source Consensus:** Aggregates open geophysical and meteorological feeds without relying on paid APIs.
 
 ---
 
-## Project Structure
+## 🛠️ Tech Stack
 
-```text
-chakra-ai/
-├── backend/
-│   ├── main.py                  # FastAPI entry point & API routes
-│   ├── database.py              # SQLite database management
-│   ├── consensus.py             # Cyclone consensus engine
-│   ├── landslide_consensus.py   # Landslide consensus & freshness engine
-│   ├── volcano_consensus.py     # Volcano consensus engine
-│   ├── quakecast.py             # QUAKECAST-24 seismic forecasting module
-│   └── requirements.txt         # Python dependencies
-├── src/
-│   ├── components/              # Header, Sidebar, GISMap, SlideOverDrawer, etc.
-│   ├── context/                 # Global state context
-│   ├── data/                    # Basin configs & static reference data
-│   ├── services/                # API clients & archive stores
-│   ├── types/                   # TypeScript interfaces
-│   ├── views/                   # Cyclone, Landslide, Volcano & Earthquake views
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── index.css
-├── index.html
-├── package.json
-└── vite.config.ts
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React, TypeScript, Vite, Tailwind CSS, Leaflet |
+| **Backend** | FastAPI (Python), SQLite |
+| **Deployment** | Cloudflare Workers (Frontend) & Render (Backend) |
+| **Data Sources** | Open-Meteo, NASA EONET, USGS Seismic, GDACS, NOAA NCEP WMS |
+
+---
+
+## 🚀 Local Development
+
+```bash
+# 1. Clone the repository
+git clone [https://github.com/ombhujbal03/chakra-ai.git](https://github.com/ombhujbal03/chakra-ai.git)
+cd chakra-ai
+
+# 2. Install frontend dependencies
+npm install
+
+# 3. Start the dev server
+npm run dev
+```
+
+To build for production:
+
+```bash
+npm run build
+```
+
+---
+
+## 👤 Author
+
+**Om Dattatray Bhujbal**  
+- GitHub: [@ombhujbal03](https://github.com/ombhujbal03)
+- Live App: [chakra-ai.ombhujbal4545.workers.dev](https://chakra-ai.ombhujbal4545.workers.dev)
