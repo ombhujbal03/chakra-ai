@@ -1,7 +1,9 @@
-<div align="center">
+## 🎥 Demo Video
+[![CHAKRA-AI Demo Video](https://img.youtube.com/vi/VbrX7eGa5e0/maxresdefault.jpg)](https://youtu.be/VbrX7eGa5e0)
 
-# 🌪️ CHAKRA-AI
-### Multi-Hazard Environmental Monitoring & Early Warning Platform
+<div align="center">
+<h1>🌪️ CHAKRA-AI</h1>
+<h3>Multi-Hazard Environmental Monitoring & Early Warning Platform</h3>
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Cloudflare%20Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://chakra-ai.ombhujbal4545.workers.dev)
 [![React](https://img.shields.io/badge/React-TypeScript-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
