@@ -1,4 +1,4 @@
-## 🎥 Demo Video
+## 🎥 Platform Overview
 [![CHAKRA-AI Demo Video](https://img.youtube.com/vi/VbrX7eGa5e0/maxresdefault.jpg)](https://youtu.be/VbrX7eGa5e0)
 
 <div align="center">
