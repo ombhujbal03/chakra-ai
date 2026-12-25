@@ -426,7 +426,7 @@ async function fetchBrowserVolcanoFallback(): Promise<VolcanoConsensusPayload> {
       const s0 = performance.now();
       try {
         const res = await fetch(
-          'https://eonet.gsfc.nasa.gov/api/v3/categories/volcanoes?status=open&limit=40',
+          'https://eonet.gsfc.nasa.gov/api/v3/categories/volcanoes?status=open&limit=100',
           { signal: AbortSignal.timeout(9000) }
         );
         eonetLatency = Math.round(performance.now() - s0);
@@ -446,17 +446,19 @@ async function fetchBrowserVolcanoFallback(): Promise<VolcanoConsensusPayload> {
             const parsedMs = Date.parse(dateStr);
             const ageHours = Number.isFinite(parsedMs)
               ? Math.max(0, (nowMs - parsedMs) / 3600000)
-              : 999;
+              : 0;
             const rawTitle = String(ev?.title || 'Volcano Event');
             const cleanName = rawTitle.replace(/\s*Volcano$/i, '').trim() || rawTitle;
-            if (ageHours > 168) {
+            const isClosed = Boolean(ev?.closed);
+            // Any EONET status=open event without a closed timestamp is an active/ongoing eruption.
+            if (isClosed) {
               archived.push({
                 id: String(ev?.id || cleanName),
                 name: cleanName,
                 lat,
                 lng,
                 lastFixUtc: dateStr,
-                status: 'ARCHIVED_STALE',
+                status: 'CLOSED_EONET',
                 sourceUrl: ev?.sources?.[0]?.url || ev?.link || null,
                 sources: ['EONET'],
                 veiEstimate: 2,
@@ -537,7 +539,13 @@ async function fetchBrowserVolcanoFallback(): Promise<VolcanoConsensusPayload> {
   };
 }
 
-const VOLCANO_CONSENSUS_STORAGE_KEY = 'chakra_volcano_consensus_cache_v1';
+const VOLCANO_API_BASE =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? ''
+    : 'https://chakra-ai-61h6.onrender.com';
+
+const VOLCANO_CONSENSUS_STORAGE_KEY = 'chakra_volcano_consensus_cache_v2';
 let _memoryVolcanoConsensusCache: VolcanoConsensusPayload | null = null;
 
 export function getCachedVolcanoConsensusFallback(): VolcanoConsensusPayload | null {
@@ -575,7 +583,7 @@ export async function fetchVolcanoConsensus(
 ): Promise<VolcanoConsensusPayload> {
   try {
     const query = forceRefresh ? '?force_refresh=true' : '';
-    const res = await fetch(`https://chakra-ai-61h6.onrender.com/api/volcano/live-consensus${query}`, {
+    const res = await fetch(`${VOLCANO_API_BASE}/api/volcano/live-consensus${query}`, {
       signal: AbortSignal.timeout(28000)
     });
     if (res.ok) {
@@ -614,7 +622,7 @@ export async function fetchVolcanoArchive(): Promise<{
   checkedAtIso: string;
 }> {
   try {
-    const res = await fetch('https://chakra-ai-61h6.onrender.com/api/volcano/archive', {
+    const res = await fetch(`${VOLCANO_API_BASE}/api/volcano/archive`, {
       signal: AbortSignal.timeout(12000)
     });
     if (res.ok) {
@@ -693,7 +701,7 @@ function mapRawHotspot(raw: any): VolcanicHotspotItem {
   };
 }
 
-const VOLCANO_CATALOG_STORAGE_KEY = 'chakra_volcano_catalog_cache_v1';
+const VOLCANO_CATALOG_STORAGE_KEY = 'chakra_volcano_catalog_cache_v2';
 let _memoryVolcanoCatalogCache: VolcanoCatalogPayload | null = null;
 
 export function getCachedVolcanoCatalogFallback(): VolcanoCatalogPayload | null {
@@ -726,9 +734,10 @@ function persistVolcanoCatalogCache(payload: VolcanoCatalogPayload): void {
   }
 }
 
-export async function fetchVolcanoCatalog(): Promise<VolcanoCatalogPayload | null> {
+export async function fetchVolcanoCatalog(forceRefresh = false): Promise<VolcanoCatalogPayload | null> {
   try {
-    const res = await fetch('https://chakra-ai-61h6.onrender.com/api/volcano/catalog', {
+    const query = forceRefresh ? '?force_refresh=true' : '';
+    const res = await fetch(`${VOLCANO_API_BASE}/api/volcano/catalog${query}`, {
       signal: AbortSignal.timeout(28000)
     });
     if (res.ok) {

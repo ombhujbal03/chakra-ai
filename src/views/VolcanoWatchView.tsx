@@ -129,7 +129,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
       const [consensus, archRes, catRes] = await Promise.all([
         fetchVolcanoConsensus(forceRefresh),
         fetchVolcanoArchive(),
-        fetchVolcanoCatalog()
+        fetchVolcanoCatalog(forceRefresh)
       ]);
       setPayload(consensus);
       setArchivedExtra(archRes.archivedVolcanoes);
@@ -794,7 +794,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
         </span>
         {staleCount > 0 && (
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums bg-slate-100 text-slate-600 border border-slate-200">
-            {staleCount} Archived (&gt;7d)
+            {staleCount} Stale (&gt;90d) Archived
           </span>
         )}
       </div>
@@ -981,7 +981,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
           );
         })()}
 
-        {/* Quiet-State Banner if 0 active within 7 days */}
+        {/* Quiet-State Banner only when 0 ongoing eruptions are open */}
         {!isLoading && activeCountVal === 0 && (
           <div className="bg-white rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/70 via-white to-[#F0F9FF]/60 p-5 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -990,7 +990,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
               </div>
               <div>
                 <h2 className="text-sm font-bold text-slate-900">
-                  0 Active Volcanoes Within 7-Day Cutoff ·{' '}
+                  0 Active / Ongoing Eruptions Reported ·{' '}
                   <span className="font-mono tabular-nums">{totalVolcanoCount.toLocaleString()}</span> Global Volcanoes &amp;{' '}
                   <span className="font-mono tabular-nums">{hotspots.length.toLocaleString()}</span> Hotspots Mapped
                 </h2>
@@ -998,7 +998,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
                   <span className="font-mono tabular-nums font-semibold">
                     {mergedArchivedEonet.length}
                   </span>{' '}
-                  older or closed NASA EONET volcanic events rotated to Historical Eruptions Archive.
+                  closed NASA EONET volcanic events stored in Historical Eruptions Archive.
                 </p>
               </div>
             </div>
@@ -1669,7 +1669,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                        {ev.status === 'CLOSED_EONET' ? 'Closed EONET' : 'Archived (>7d)'}
+                        {ev.status === 'CLOSED_EONET' ? 'Closed EONET' : 'Archived (>90d)'}
                       </span>
                       <span className="text-[11px] font-mono tabular-nums text-slate-400">
                         {ev.lastFixUtc ? ev.lastFixUtc.slice(0, 10) : '--'}
@@ -1808,7 +1808,7 @@ export const VolcanoWatchView: React.FC<VolcanoWatchViewProps> = ({
           <div className="p-10 text-center space-y-3">
             <Plane className="w-8 h-8 text-slate-300 mx-auto" />
             <h3 className="text-sm font-bold text-slate-900">
-              No Live Volcanic Ashfall Threats Within 7-Day Window
+              No Active Volcanic Ashfall Threats
             </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
               All monitored volcanic aviation corridors are currently operating normally. Load the 6

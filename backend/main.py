@@ -834,7 +834,7 @@ AUTO_ARCHIVE_MEM: Dict[str, Dict[str, Any]] = {}
 @app.get("/api/archive")
 async def list_auto_archived_cyclones():
     return {"items": list(AUTO_ARCHIVE_MEM.values())}
-    
+
 @app.get("/api/noaa/current-storms")
 async def get_noaa_current_storms():
     async with httpx.AsyncClient(timeout=15.0) as client:
@@ -939,8 +939,9 @@ async def get_live_cyclone_consensus():
 
 
 @app.get("/api/volcano/live-consensus")
-async def get_live_volcano_consensus():
-    return await compute_live_volcano_consensus()
+async def get_live_volcano_consensus(force_refresh: bool = False):
+    """Return active/ongoing open eruptions (EONET status='open', no 7-day drop) + GDACS + USGS swarms + Open-Meteo."""
+    return await compute_live_volcano_consensus(force_refresh=force_refresh)
 
 
 @app.get("/api/volcano/archive")
@@ -956,8 +957,8 @@ async def get_volcano_archive():
 
 
 @app.get("/api/volcano/catalog")
-async def get_volcano_catalog():
-    return await compute_volcano_catalog()
+async def get_volcano_catalog(force_refresh: bool = False):
+    return await compute_volcano_catalog(force_refresh=force_refresh)
 
 
 @app.get("/api/gdacs-tc")
