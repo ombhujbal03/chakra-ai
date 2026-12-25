@@ -5,8 +5,9 @@ Queries in parallel using httpx.AsyncClient:
   2. GDACS Volcano Alerts (VO)
   3. USGS Seismic Swarm Check (M>=2.5 within past 72h, 50 km radius)
   4. Open-Meteo Summit Wind, Bearing & Elevation (for live downwind ash-plume cone)
-Enforces 7-day freshness cutoff (older events without new seismic/GDACS activity
-promoted as ARCHIVED_STALE into /api/volcano/archive) and scores active volcanoes:
+Retains all ongoing open NASA EONET eruptions (status="open" / no closed date)
+regardless of start age; rotates only closed events (or non-open events older
+than 90 days) into /api/volcano/archive, and scores active volcanoes:
   votes >= 2 -> VERIFIED_ACTIVE (Aviation Code Red / Orange)
   votes == 1 -> ADVISORY_WATCH (Aviation Code Yellow)
 """
@@ -26,7 +27,7 @@ import httpx
 
 logger = logging.getLogger("chakra.volcano")
 
-VOLCANO_FRESHNESS_HOURS = 168.0  # 7 days
+VOLCANO_FRESHNESS_HOURS = 2160.0  # 90-day fallback window for events without explicit open status
 UNREST_WINDOW_HOURS = 720.0  # 30 days
 VOLCANO_DEDUP_KM = 40.0
 SEISMIC_SWARM_RADIUS_KM = 50.0
@@ -316,6 +317,7 @@ async def _fetch_eonet_volcanoes(
                 if (isinstance(sources, list) and sources and isinstance(sources[0], dict))
                 else ev.get("link")
             )
+            is_closed = bool(ev.get("closed"))
             items.append(
                 {
                     "id": str(ev.get("id") or f"eonet_vo_{lat}_{lng}").lower(),
@@ -329,7 +331,8 @@ async def _fetch_eonet_volcanoes(
                     "last_fix_dt": parsed_dt,
                     "last_fix_utc": parsed_dt.isoformat().replace("+00:00", "Z") if parsed_dt else dt_iso,
                     "source_url": src_url,
-                    "closed": bool(ev.get("closed")),
+                    "closed": is_closed,
+                    "is_open": status_param == "open" and not is_closed,
                 }
             )
         return items, {"online": True, "latency_ms": latency_ms, "count": len(items)}
@@ -442,27 +445,10 @@ async def _fetch_usgs_volcano_swarms(
         return [], {"online": False, "latency_ms": latency_ms, "count": 0, "error": (str(exc) or repr(exc))[:120]}
 
 
-async def _fetch_open_meteo_summit_winds(
+async def _fetch_open_meteo_summit_winds_batch(
     client: httpx.AsyncClient, points: List[Dict[str, Any]]
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     t0 = time.perf_counter()
-    if not points:
-        ping_url = (
-            "https://api.open-meteo.com/v1/forecast"
-            "?latitude=12.28&longitude=93.86&current=wind_speed_10m"
-        )
-        try:
-            p_resp = await client.get(ping_url, timeout=10.0)
-            latency_ms = round((time.perf_counter() - t0) * 1000)
-            if p_resp.status_code == 200:
-                return [], {"online": True, "latency_ms": latency_ms, "checked_count": 0, "ping": "Barren Island"}
-            logger.warning("Open-Meteo Barren Island ping HTTP %s", p_resp.status_code)
-            return [], {"online": False, "latency_ms": latency_ms, "checked_count": 0, "error": f"HTTP {p_resp.status_code}"}
-        except Exception as exc:
-            latency_ms = round((time.perf_counter() - t0) * 1000)
-            logger.warning("Open-Meteo Barren Island ping failed: %s", exc)
-            return [], {"online": False, "latency_ms": latency_ms, "checked_count": 0, "error": str(exc)[:120]}
-
     lats = ",".join(f"{p['lat']:.2f}" for p in points)
     lngs = ",".join(f"{p['lng']:.2f}" for p in points)
     wind_url = (
@@ -514,6 +500,59 @@ async def _fetch_open_meteo_summit_winds(
         return [], {"online": False, "latency_ms": latency_ms, "checked_count": 0, "error": str(exc)[:120]}
 
 
+async def _fetch_open_meteo_summit_winds(
+    client: httpx.AsyncClient, points: List[Dict[str, Any]]
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    t0 = time.perf_counter()
+    if not points:
+        ping_url = (
+            "https://api.open-meteo.com/v1/forecast"
+            "?latitude=12.28&longitude=93.86&current=wind_speed_10m"
+        )
+        try:
+            p_resp = await client.get(ping_url, timeout=10.0)
+            latency_ms = round((time.perf_counter() - t0) * 1000)
+            if p_resp.status_code == 200:
+                return [], {"online": True, "latency_ms": latency_ms, "checked_count": 0, "ping": "Barren Island"}
+            logger.warning("Open-Meteo Barren Island ping HTTP %s", p_resp.status_code)
+            return [], {"online": False, "latency_ms": latency_ms, "checked_count": 0, "error": f"HTTP {p_resp.status_code}"}
+        except Exception as exc:
+            latency_ms = round((time.perf_counter() - t0) * 1000)
+            logger.warning("Open-Meteo Barren Island ping failed: %s", exc)
+            return [], {"online": False, "latency_ms": latency_ms, "checked_count": 0, "error": str(exc)[:120]}
+
+    chunk_size = 25
+    chunks = [points[i : i + chunk_size] for i in range(0, len(points), chunk_size)]
+    batch_results = await asyncio.gather(
+        *[_fetch_open_meteo_summit_winds_batch(client, ch) for ch in chunks]
+    )
+    all_winds: List[Dict[str, Any]] = []
+    any_online = False
+    last_err = ""
+    for ch, (winds, health) in zip(chunks, batch_results):
+        if health.get("online") and len(winds) == len(ch):
+            any_online = True
+            all_winds.extend(winds)
+        else:
+            last_err = str(health.get("error") or last_err)
+            all_winds.extend(
+                {
+                    "wind_kt": 14,
+                    "gust_kt": 19,
+                    "wind_from_deg": 250,
+                    "ash_drift_deg": 70,
+                    "ash_drift_compass": "ENE",
+                    "elevation_m": 1650,
+                }
+                for _ in ch
+            )
+
+    latency_ms = round((time.perf_counter() - t0) * 1000)
+    if any_online:
+        return all_winds, {"online": True, "latency_ms": latency_ms, "checked_count": len(all_winds)}
+    return all_winds, {"online": False, "latency_ms": latency_ms, "checked_count": 0, "error": last_err or "unavailable"}
+
+
 def _deduplicate_volcanoes(raw_items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     merged: List[Dict[str, Any]] = []
     for cand in raw_items:
@@ -531,10 +570,14 @@ def _deduplicate_volcanoes(raw_items: List[Dict[str, Any]]) -> List[Dict[str, An
                     **cand,
                     "sources_reporting": [cand["source"]],
                     "has_fresh_gdacs": False,
+                    "is_open": bool(cand.get("is_open")),
                 }
             )
             continue
 
+        if cand.get("is_open"):
+            matched["is_open"] = True
+            matched["closed"] = False
         if cand["source"] not in matched["sources_reporting"]:
             matched["sources_reporting"].append(cand["source"])
         c_dt = cand.get("last_fix_dt")
@@ -556,14 +599,14 @@ def _deduplicate_volcanoes(raw_items: List[Dict[str, Any]]) -> List[Dict[str, An
     return merged
 
 
-async def compute_live_volcano_consensus() -> Dict[str, Any]:
+async def compute_live_volcano_consensus(force_refresh: bool = False) -> Dict[str, Any]:
     now_mono = time.monotonic()
-    if _volcano_cache["payload"] is not None and now_mono < float(_volcano_cache["expires_at"]):
+    if not force_refresh and _volcano_cache["payload"] is not None and now_mono < float(_volcano_cache["expires_at"]):
         return _volcano_cache["payload"]
 
     async with _volcano_lock:
         now_mono = time.monotonic()
-        if _volcano_cache["payload"] is not None and now_mono < float(_volcano_cache["expires_at"]):
+        if not force_refresh and _volcano_cache["payload"] is not None and now_mono < float(_volcano_cache["expires_at"]):
             return _volcano_cache["payload"]
 
         now_utc = datetime.now(timezone.utc)
@@ -574,8 +617,8 @@ async def compute_live_volcano_consensus() -> Dict[str, Any]:
                 (gdacs_vo, gdacs_health),
                 (usgs_quakes, usgs_health),
             ) = await asyncio.gather(
-                _fetch_eonet_volcanoes(client, "open", 40),
-                _fetch_eonet_volcanoes(client, "closed", 25),
+                _fetch_eonet_volcanoes(client, "open", 100),
+                _fetch_eonet_volcanoes(client, "closed", 40),
                 _fetch_gdacs_volcanoes(client),
                 _fetch_usgs_volcano_swarms(client, now_utc),
             )
@@ -606,7 +649,13 @@ async def compute_live_volcano_consensus() -> Dict[str, Any]:
                 item["max_quake_mag"] = max_mag
                 item["has_seismic_swarm"] = has_seismic_swarm
 
-                if age_hours > VOLCANO_FRESHNESS_HOURS and not has_seismic_swarm and not has_fresh_gdacs:
+                # Keep all EONET status="open" ongoing eruptions regardless of start age;
+                # only rotate explicitly closed events or non-open events older than 90 days.
+                is_open_eruption = bool(item.get("is_open")) and not bool(item.get("closed"))
+                if not is_open_eruption and (
+                    bool(item.get("closed"))
+                    or (age_hours > VOLCANO_FRESHNESS_HOURS and not has_seismic_swarm and not has_fresh_gdacs)
+                ):
                     archived_stale.append(
                         {
                             "id": item["id"],
@@ -623,7 +672,7 @@ async def compute_live_volcano_consensus() -> Dict[str, Any]:
                 else:
                     fresh_candidates.append(item)
 
-            wind_results, om_health = await _fetch_open_meteo_summit_winds(client, fresh_candidates[:30])
+            wind_results, om_health = await _fetch_open_meteo_summit_winds(client, fresh_candidates[:60])
 
         active_volcanoes: List[Dict[str, Any]] = []
         for idx, item in enumerate(fresh_candidates):
@@ -892,10 +941,10 @@ async def _get_gvp_holocene_catalog() -> Tuple[List[Dict[str, Any]], str]:
         return fetched_items, fetched_utc
 
 
-async def _safe_live_volcano_consensus_for_catalog() -> Dict[str, Any]:
+async def _safe_live_volcano_consensus_for_catalog(force_refresh: bool = False) -> Dict[str, Any]:
     """Fetch live consensus with bounded timeout so a slow upstream never drops the GVP catalog."""
     try:
-        return await asyncio.wait_for(compute_live_volcano_consensus(), timeout=20.0)
+        return await asyncio.wait_for(compute_live_volcano_consensus(force_refresh=force_refresh), timeout=20.0)
     except Exception as exc:
         logger.warning("Live volcano consensus degraded inside catalog build: %r", exc)
         cached = _volcano_cache.get("payload")
@@ -918,9 +967,9 @@ async def _safe_live_volcano_consensus_for_catalog() -> Dict[str, Any]:
         }
 
 
-async def compute_volcano_catalog() -> Dict[str, Any]:
+async def compute_volcano_catalog(force_refresh: bool = False) -> Dict[str, Any]:
     consensus, (gvp_base, gvp_cached_utc) = await asyncio.gather(
-        _safe_live_volcano_consensus_for_catalog(),
+        _safe_live_volcano_consensus_for_catalog(force_refresh=force_refresh),
         _get_gvp_holocene_catalog(),
     )
 
