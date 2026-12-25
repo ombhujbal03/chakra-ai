@@ -142,7 +142,12 @@ const DashboardShell: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="bg-white border border-slate-200 rounded-2xl px-6 py-4 shadow-[0_4px_20px_-2px_rgba(15,23,42,0.05)] flex items-center gap-3 text-xs font-mono text-slate-600">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] animate-ping" />
+          <img
+            src="/logo.png"
+            alt="CHAKRA-AI"
+            className="h-8 w-8 rounded-full object-contain shrink-0"
+          />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] animate-ping shrink-0" />
           <span>Verifying CHAKRA-AI Agency Session...</span>
         </div>
       </div>
@@ -281,9 +286,16 @@ const DashboardShell: React.FC = () => {
 
           {/* Minimal Institutional Footer */}
           <footer className="border-t border-slate-200 bg-white px-4 py-4 mt-auto text-center text-xs text-slate-500 font-mono">
-            <span>
-              CHAKRA-AI · Multi-Hazard Monitoring Platform (Cyclone · Landslide · Volcano · Earthquake) · Backend:{' '}
-              {backendHealth.connected ? 'Self-Hosted FastAPI + SQLite' : 'Local Physics Engine'}
+            <span className="inline-flex items-center justify-center gap-2 flex-wrap">
+              <img
+                src="/logo.png"
+                alt="CHAKRA-AI"
+                className="h-5 w-5 rounded-full object-contain shrink-0"
+              />
+              <span>
+                CHAKRA-AI · Multi-Hazard Monitoring Platform (Cyclone · Landslide · Volcano · Earthquake) · Backend:{' '}
+                {backendHealth.connected ? 'Self-Hosted FastAPI + SQLite' : 'Local Physics Engine'}
+              </span>
             </span>
           </footer>
         </div>

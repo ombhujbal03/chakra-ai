@@ -4,7 +4,6 @@ import { UserSession, UserRole, ROLE_CONFIG } from '../types/auth';
 import { AppRoutePath } from '../context/ChakraGlobalContext';
 import { LandslideSectionTarget, VolcanoSectionTarget, EarthquakeSectionTarget } from './Sidebar';
 import {
-  Radio,
   FileSpreadsheet,
   LogOut,
   Siren,
@@ -126,9 +125,11 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => onNavigate('/command')}
             className="flex items-center gap-2 shrink-0 cursor-pointer text-left"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0284C7] to-sky-700 flex items-center justify-center shadow-xs">
-              <Radio className="w-4 h-4 text-white" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="CHAKRA-AI"
+              className="h-8 w-8 rounded-full object-contain shrink-0"
+            />
             <div className="flex items-center gap-1.5">
               <span className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 whitespace-nowrap">
                 CHAKRA-AI

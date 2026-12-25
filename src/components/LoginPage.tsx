@@ -3,7 +3,6 @@ import {
   ShieldCheck,
   Lock,
   User,
-  Satellite,
   AlertTriangle,
   ArrowRight,
   Eye,
@@ -142,9 +141,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         {/* Institutional Header Strip */}
         <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-center">
-              <Satellite className="w-5 h-5 text-[#0284C7]" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="CHAKRA-AI"
+              className="h-10 w-10 rounded-full object-contain shrink-0"
+            />
             <div>
               <p className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
                 Government of India

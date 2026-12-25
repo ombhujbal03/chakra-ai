@@ -408,9 +408,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
           <aside className="relative z-50 w-64 max-w-[80vw] bg-white border-r border-slate-200 h-full shadow-2xl flex flex-col pt-14">
             <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Operational Modules
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src="/logo.png"
+                  alt="CHAKRA-AI"
+                  className="h-5 w-5 rounded-full object-contain shrink-0"
+                />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
+                  Operational Modules
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={onCloseMobile}
