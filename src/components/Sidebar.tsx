@@ -16,6 +16,8 @@ import {
   Plane,
   BarChart3,
   ListFilter,
+  Snowflake,
+  Radio,
   X
 } from 'lucide-react';
 
@@ -29,6 +31,7 @@ export type EarthquakeSectionTarget =
   | 'earthquake-live'
   | 'earthquake-verification'
   | 'earthquake-catalog';
+export type AvalancheSectionTarget = 'avalanche-live' | 'avalanche-history';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -37,22 +40,30 @@ interface SidebarProps {
   activeLandslideSection: LandslideSectionTarget;
   activeVolcanoSection: VolcanoSectionTarget;
   activeEarthquakeSection: EarthquakeSectionTarget;
+  activeAvalancheSection: AvalancheSectionTarget;
   onNavigateCyclone: (route: AppRoutePath) => void;
   onNavigateLandslide: (section: LandslideSectionTarget) => void;
   onNavigateVolcano: (section: VolcanoSectionTarget) => void;
   onNavigateEarthquake: (section: EarthquakeSectionTarget) => void;
+  onNavigateAvalanche: (section: AvalancheSectionTarget) => void;
+  onNavigateMedia: () => void;
   userRole?: UserRole;
   isCrisisMode: boolean;
   liveCycloneCount: number;
   landslideHazardCount: number;
   activeVolcanoCount: number;
   elevatedEarthquakeCount?: number;
+  avalancheElevatedCount?: number;
+  avalancheHistoryCount?: number;
+  mediaFeedCount?: number;
 }
 
-export type SidebarHazardSection = 'cyclone' | 'landslide' | 'volcano' | 'earthquake';
+export type SidebarHazardSection = 'cyclone' | 'landslide' | 'volcano' | 'earthquake' | 'avalanche' | 'media';
 
 function getSectionForRoute(route: AppRoutePath, path?: string): SidebarHazardSection {
   const p = (path || route || '').toLowerCase();
+  if (route === '/media' || p.startsWith('/media')) return 'media';
+  if (route === '/avalanches' || p.startsWith('/avalanches')) return 'avalanche';
   if (route === '/earthquakes' || p.startsWith('/earthquakes')) return 'earthquake';
   if (route === '/volcanoes' || p.startsWith('/volcanoes')) return 'volcano';
   if (route === '/landslides' || p.startsWith('/landslides')) return 'landslide';
@@ -75,15 +86,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeLandslideSection,
   activeVolcanoSection,
   activeEarthquakeSection,
+  activeAvalancheSection,
   onNavigateCyclone,
   onNavigateLandslide,
   onNavigateVolcano,
   onNavigateEarthquake,
+  onNavigateAvalanche,
+  onNavigateMedia,
   userRole,
   isCrisisMode,
   liveCycloneCount,
   landslideHazardCount,
-  activeVolcanoCount
+  activeVolcanoCount,
+  avalancheElevatedCount = 0,
+  avalancheHistoryCount = 12,
+  mediaFeedCount = 0
 }) => {
   const pathname = typeof window !== 'undefined' ? window.location.pathname : currentRoute;
 
@@ -382,6 +399,131 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
         )}
+      </div>
+
+      {/* Module Section 5: Avalanche */}
+      <div className="space-y-1.5 pt-2 border-t border-slate-100">
+        <button
+          type="button"
+          onClick={() => toggleSection('avalanche')}
+          className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            <Snowflake className="w-4 h-4 text-[#0284C7] shrink-0" />
+            <span className="whitespace-nowrap">Avalanche</span>
+          </span>
+          <span className="flex items-center gap-1 shrink-0">
+            <span
+              className={`px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-semibold border ${
+                avalancheElevatedCount > 0
+                  ? 'bg-orange-50 text-orange-800 border-orange-200'
+                  : 'bg-[#F0F9FF] text-[#0284C7] border-[#BAE6FD]'
+              }`}
+              title={
+                avalancheElevatedCount > 0
+                  ? `${avalancheElevatedCount} global corridor(s) at Considerable+ (Level 3–5) danger`
+                  : '18 monitored global avalanche corridors'
+              }
+            >
+              {avalancheElevatedCount > 0 ? `${avalancheElevatedCount} Watch` : '18 Zones'}
+            </span>
+            {openSection === 'avalanche' ? (
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            )}
+          </span>
+        </button>
+
+        {openSection === 'avalanche' && (
+          <div className="space-y-1 pl-1">
+            {(
+              [
+                {
+                  section: 'avalanche-live' as AvalancheSectionTarget,
+                  label: 'Global Avalanche Watch',
+                  icon: Snowflake
+                },
+                {
+                  section: 'avalanche-history' as AvalancheSectionTarget,
+                  label: 'Previous Avalanches',
+                  icon: Archive,
+                  count: avalancheHistoryCount
+                }
+              ]
+            ).map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                currentRoute === '/avalanches' &&
+                !isCrisisMode &&
+                activeAvalancheSection === item.section;
+              return (
+                <button
+                  key={item.section}
+                  type="button"
+                  onClick={() => {
+                    onNavigateAvalanche(item.section);
+                    onCloseMobile();
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left cursor-pointer border ${
+                    isActive
+                      ? 'bg-[#F0F9FF] text-[#0284C7] border-[#BAE6FD] shadow-2xs'
+                      : 'bg-transparent text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {typeof item.count === 'number' && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-semibold border shrink-0 ${
+                        isActive
+                          ? 'bg-sky-100 text-[#0284C7] border-[#BAE6FD]'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Module Section 6: Live Media & Social */}
+      <div className="space-y-1.5 pt-2 border-t border-slate-100">
+        <button
+          type="button"
+          onClick={() => {
+            onNavigateMedia();
+            onCloseMobile();
+          }}
+          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+            currentRoute === '/media' && !isCrisisMode
+              ? 'bg-[#F0F9FF] text-[#0284C7] border-[#BAE6FD] shadow-2xs'
+              : 'bg-transparent text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900'
+          }`}
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            <Radio className="w-4 h-4 text-[#0284C7] shrink-0" />
+            <span className="truncate">Live Media & Social</span>
+          </span>
+          <span className="flex items-center gap-1 shrink-0">
+            <span
+              className={`px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-semibold border ${
+                currentRoute === '/media' && !isCrisisMode
+                  ? 'bg-sky-100 text-[#0284C7] border-[#BAE6FD]'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              }`}
+              title="Multi-hazard live CAP, news, YouTube & social stream"
+            >
+              {mediaFeedCount > 0 ? mediaFeedCount : 'LIVE'}
+            </span>
+          </span>
+        </button>
       </div>
     </div>
   );

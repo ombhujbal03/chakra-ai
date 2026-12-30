@@ -5,7 +5,13 @@ import {
   AppRoutePath
 } from './context/ChakraGlobalContext';
 import { Header } from './components/Header';
-import { Sidebar, LandslideSectionTarget, VolcanoSectionTarget, EarthquakeSectionTarget } from './components/Sidebar';
+import {
+  Sidebar,
+  LandslideSectionTarget,
+  VolcanoSectionTarget,
+  EarthquakeSectionTarget,
+  AvalancheSectionTarget
+} from './components/Sidebar';
 import { GlobalBasinSwitcher } from './components/GlobalBasinSwitcher';
 import { DecisionSupportModal } from './components/DecisionSupportModal';
 import { LoginPage } from './components/LoginPage';
@@ -17,6 +23,8 @@ import { SARRecoveryView } from './views/SARRecoveryView';
 import { LandslideWatchView } from './views/LandslideWatchView';
 import { VolcanoWatchView } from './views/VolcanoWatchView';
 import { EarthquakeRiskView } from './views/EarthquakeRiskView';
+import { AvalancheWatchView } from './views/AvalancheWatchView';
+import { MediaFeedView } from './views/MediaFeedView';
 import { fetchVolcanoCatalog, fetchVolcanoConsensus } from './services/volcanoService';
 
 const DashboardShell: React.FC = () => {
@@ -59,6 +67,10 @@ const DashboardShell: React.FC = () => {
   const [activeVolcanoCount, setActiveVolcanoCount] = useState<number>(0);
   const [earthquakeSection, setEarthquakeSection] = useState<EarthquakeSectionTarget>('earthquake-live');
   const [elevatedEarthquakeCount, setElevatedEarthquakeCount] = useState<number>(0);
+  const [avalancheSection, setAvalancheSection] = useState<AvalancheSectionTarget>('avalanche-live');
+  const [avalancheElevatedCount, setAvalancheElevatedCount] = useState<number>(0);
+  const [avalancheHistoryCount, setAvalancheHistoryCount] = useState<number>(12);
+  const [mediaFeedCount, setMediaFeedCount] = useState<number>(0);
   const mainScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -88,7 +100,7 @@ const DashboardShell: React.FC = () => {
     if (typeof window !== 'undefined') {
       window.scrollTo(0, 0);
     }
-  }, [currentRoute, landslideSection, volcanoSection, earthquakeSection, isCrisisMode]);
+  }, [currentRoute, landslideSection, volcanoSection, earthquakeSection, avalancheSection, isCrisisMode]);
 
   const handleToggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -133,6 +145,25 @@ const DashboardShell: React.FC = () => {
     setEarthquakeSection(normalized);
     if (currentRoute !== '/earthquakes') {
       navigateTo('/earthquakes');
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const handleNavigateAvalanche = (section: AvalancheSectionTarget) => {
+    setIsCrisisMode(false);
+    setAvalancheSection(section);
+    if (currentRoute !== '/avalanches') {
+      navigateTo('/avalanches');
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const handleNavigateMedia = () => {
+    setIsCrisisMode(false);
+    if (currentRoute !== '/media') {
+      navigateTo('/media');
     } else if (typeof window !== 'undefined') {
       window.scrollTo(0, 0);
     }
@@ -199,6 +230,16 @@ const DashboardShell: React.FC = () => {
             onElevatedCountChange={setElevatedEarthquakeCount}
           />
         );
+      case '/avalanches':
+        return (
+          <AvalancheWatchView
+            activeSection={avalancheSection}
+            onElevatedCountChange={setAvalancheElevatedCount}
+            onHistoryCountChange={setAvalancheHistoryCount}
+          />
+        );
+      case '/media':
+        return <MediaFeedView onCountChange={setMediaFeedCount} />;
       case '/tactical':
         return <TacticalEvacuationView />;
       case '/recovery':
@@ -216,6 +257,7 @@ const DashboardShell: React.FC = () => {
         activeLandslideSection={landslideSection}
         activeVolcanoSection={volcanoSection}
         activeEarthquakeSection={earthquakeSection}
+        activeAvalancheSection={avalancheSection}
         onNavigate={handleNavigateCyclone}
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={handleToggleSidebar}
@@ -251,16 +293,22 @@ const DashboardShell: React.FC = () => {
           activeLandslideSection={landslideSection}
           activeVolcanoSection={volcanoSection}
           activeEarthquakeSection={earthquakeSection}
+          activeAvalancheSection={avalancheSection}
           onNavigateCyclone={handleNavigateCyclone}
           onNavigateLandslide={handleNavigateLandslide}
           onNavigateVolcano={handleNavigateVolcano}
           onNavigateEarthquake={handleNavigateEarthquake}
+          onNavigateAvalanche={handleNavigateAvalanche}
+          onNavigateMedia={handleNavigateMedia}
           userRole={userSession?.role}
           isCrisisMode={isCrisisMode}
           liveCycloneCount={liveCyclones.length}
           landslideHazardCount={landslideHazardCount}
           activeVolcanoCount={activeVolcanoCount}
           elevatedEarthquakeCount={elevatedEarthquakeCount}
+          avalancheElevatedCount={avalancheElevatedCount}
+          avalancheHistoryCount={avalancheHistoryCount}
+          mediaFeedCount={mediaFeedCount}
         />
 
         <div ref={mainScrollRef} className="flex-1 min-w-0 flex flex-col overflow-y-auto">
@@ -293,7 +341,7 @@ const DashboardShell: React.FC = () => {
                 className="h-5 w-5 rounded-full object-contain shrink-0"
               />
               <span>
-                CHAKRA-AI · Multi-Hazard Monitoring Platform (Cyclone · Landslide · Volcano · Earthquake) · Backend:{' '}
+                CHAKRA-AI · Multi-Hazard Monitoring Platform (Cyclone · Landslide · Volcano · Earthquake · Avalanche) · Backend:{' '}
                 {backendHealth.connected ? 'Self-Hosted FastAPI + SQLite' : 'Local Physics Engine'}
               </span>
             </span>

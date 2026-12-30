@@ -30,6 +30,8 @@ from backend.landslide_consensus import (
     invalidate_landslide_consensus_cache,
 )
 from backend.volcano_consensus import compute_live_volcano_consensus, compute_volcano_catalog
+from backend.avalanche import router as avalanche_router
+from backend.media_feed import router as media_router
 from backend.quakecast import (
     get_forecast_grid,
     get_model_status,
@@ -51,6 +53,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(avalanche_router)
+app.include_router(media_router)
 
 WEBHOOK_SIGNING_SECRET = os.getenv("CHAKRA_WEBHOOK_SECRET", "whsec_chakra_imd_rsmc_secret")
 bearer_scheme = HTTPBearer(auto_error=False)

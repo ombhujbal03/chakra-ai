@@ -21,6 +21,7 @@ Real-time intelligence for **cyclones, landslides, earthquakes, and volcanoes** 
 - **🌀 Cyclone Monitoring:** Multi-basin tropical cyclone tracking with interactive maps and coastal risk visualization.
 - **⛰️ Landslide Intelligence & 1–6 Day Early Warning:** Calibrated Bayesian slope engine with antecedent/forecast rainfall vs. root-zone soil saturation charts (27–81 cm), **NOAA NCEP Global IR satellite cloud overlays**, and crowd-sourced geo-tagged field reporting.
 - **🌋 Volcano & 🌎 Earthquake Tracking:** Live global seismic and volcanic activity feeds mapped in real time.
+- **🏔️ Global Avalanche Monitoring:** 18 alpine avalanche corridors across the Himalayas, European Alps, North America, Japan, Andes, and Oceania using Open-Meteo snowfall, snow depth, wind-slab drift, and >2°C freeze-thaw danger scoring (Levels 1–5).
 - **📡 Multi-Source Consensus:** Aggregates open geophysical and meteorological feeds without relying on paid APIs.
 
 ---

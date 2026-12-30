@@ -12,7 +12,7 @@ import {
   TrackVectorShift
 } from '../hooks/useRealtimeStormMetrics';
 
-export type AppRoutePath = '/command' | '/archive' | '/landslides' | '/volcanoes' | '/earthquakes' | '/tactical' | '/recovery';
+export type AppRoutePath = '/command' | '/archive' | '/landslides' | '/volcanoes' | '/earthquakes' | '/avalanches' | '/media' | '/tactical' | '/recovery';
 
 export function getDefaultRouteForRole(role?: UserRole): AppRoutePath {
   return role === 'NDRF_COMMANDER' ? '/tactical' : '/command';
@@ -120,6 +120,8 @@ function getInitialRouteFromPathname(): AppRoutePath {
     path === '/landslides' ||
     path === '/volcanoes' ||
     path === '/earthquakes' ||
+    path === '/avalanches' ||
+    path === '/media' ||
     path === '/tactical' ||
     path === '/recovery'
   ) {

@@ -2,7 +2,12 @@ import React from 'react';
 import { CycloneData } from '../types/cyclone';
 import { UserSession, UserRole, ROLE_CONFIG } from '../types/auth';
 import { AppRoutePath } from '../context/ChakraGlobalContext';
-import { LandslideSectionTarget, VolcanoSectionTarget, EarthquakeSectionTarget } from './Sidebar';
+import {
+  LandslideSectionTarget,
+  VolcanoSectionTarget,
+  EarthquakeSectionTarget,
+  AvalancheSectionTarget
+} from './Sidebar';
 import {
   FileSpreadsheet,
   LogOut,
@@ -20,6 +25,7 @@ interface HeaderProps {
   activeLandslideSection?: LandslideSectionTarget;
   activeVolcanoSection?: VolcanoSectionTarget;
   activeEarthquakeSection?: EarthquakeSectionTarget;
+  activeAvalancheSection?: AvalancheSectionTarget;
   onNavigate: (route: AppRoutePath) => void;
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -40,7 +46,9 @@ const ROUTE_BREADCRUMBS: Record<AppRoutePath, { module: string; page: string }> 
   '/recovery': { module: 'Cyclone', page: 'SAR & Damage Vision' },
   '/landslides': { module: 'Landslide', page: '1–6 Day Slope Early Warning' },
   '/volcanoes': { module: 'Volcano', page: 'Live Global Volcano Watch' },
-  '/earthquakes': { module: 'Earthquake Risk', page: 'Live 24h Forecast' }
+  '/earthquakes': { module: 'Earthquake Risk', page: 'Live 24h Forecast' },
+  '/avalanches': { module: 'Avalanche', page: 'Global Avalanche Watch' },
+  '/media': { module: 'Live Media & Social', page: 'Global Hazard Media & Social Feed' }
 };
 
 const LANDSLIDE_SECTION_LABELS: Record<LandslideSectionTarget, string> = {
@@ -62,11 +70,17 @@ const EARTHQUAKE_SECTION_LABELS: Record<EarthquakeSectionTarget, string> = {
   'earthquake-catalog': 'Recent M4+ Catalog'
 };
 
+const AVALANCHE_SECTION_LABELS: Record<AvalancheSectionTarget, string> = {
+  'avalanche-live': 'Global Avalanche Watch',
+  'avalanche-history': 'Previous Avalanches'
+};
+
 export const Header: React.FC<HeaderProps> = ({
   currentRoute,
   activeLandslideSection = 'landslide-warning',
   activeVolcanoSection = 'volcano-live',
   activeEarthquakeSection = 'earthquake-live',
+  activeAvalancheSection = 'avalanche-live',
   onNavigate,
   isSidebarOpen,
   onToggleSidebar,
@@ -98,6 +112,8 @@ export const Header: React.FC<HeaderProps> = ({
       ? VOLCANO_SECTION_LABELS[activeVolcanoSection]
       : currentRoute === '/earthquakes'
       ? EARTHQUAKE_SECTION_LABELS[activeEarthquakeSection]
+      : currentRoute === '/avalanches'
+      ? AVALANCHE_SECTION_LABELS[activeAvalancheSection]
       : baseCrumb.page;
 
   return (

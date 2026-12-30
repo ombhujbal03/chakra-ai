@@ -25,3 +25,8 @@ backend/*.db
 venv/
 .venv/
 "@ | Out-File -Encoding utf8 .gitignore
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
